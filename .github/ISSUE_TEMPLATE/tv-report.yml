@@ -1,0 +1,40 @@
+name: TV report
+description: Did Lantaw work on your TV?
+title: "TV report: "
+body:
+  - type: input
+    id: tv
+    attributes:
+      label: TV or device
+      description: Brand, model and year if you know them.
+      placeholder: Samsung UA43, 2019
+    validations:
+      required: true
+  - type: dropdown
+    id: method
+    attributes:
+      label: How did you connect?
+      options:
+        - TV's web browser
+        - Lantaw TV app
+        - Laptop or computer browser
+    validations:
+      required: true
+  - type: dropdown
+    id: result
+    attributes:
+      label: Did it work?
+      options:
+        - Yes, smoothly
+        - Yes, but slow or choppy
+        - No
+    validations:
+      required: true
+  - type: input
+    id: phone
+    attributes:
+      label: Phone and Android version
+  - type: textarea
+    id: notes
+    attributes:
+      label: Anything else?

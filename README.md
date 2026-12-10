@@ -1,102 +1,168 @@
+<div align="center">
+
+<img src="docs/img/logo.svg" alt="Lantaw logo" width="96">
+
 # Lantaw
 
-**Cast your phone to any TV.** *Lantaw* is Hiligaynon for "to look, to view".
+**Cast your Android phone to any TV, over your own Wi-Fi.**<br>
+No Chromecast. No account. No internet needed.
 
-Your screen goes straight from your phone to your TV over your own Wi-Fi.
-No cloud server, no account, no Chromecast needed.
+By [**engrpanda**](https://engrpanda.github.io/)
 
-**Website:** https://engrpanda.github.io/lantaw/ (setup guides and "Test my TV")
+[![License: MIT](https://img.shields.io/badge/license-MIT-FFB300.svg)](LICENSE)
+![Version](https://img.shields.io/badge/version-1.1.0-0D2B45.svg)
+![Platform](https://img.shields.io/badge/sender-Android%207%2B-3DDC84.svg)
+![Kotlin](https://img.shields.io/badge/Kotlin-2.0-7F52FF.svg)
 
-This is **Version 1.1**: an Android phone or tablet casting to an Android TV app,
-or to the web browser of a smart TV, laptop or computer.
-The full plan is in [Lantaw - Project Summary.txt](Lantaw%20-%20Project%20Summary.txt).
+[Website](https://engrpanda.github.io/lantaw/) ·
+[Setup guide](https://engrpanda.github.io/lantaw/setup.html) ·
+[Test my TV](https://engrpanda.github.io/lantaw/test.html) ·
+[Report a TV](https://github.com/engrpanda/lantaw/issues/new?template=tv-report.yml)
 
-## Use it with a web browser (nothing to install on the TV)
+</div>
 
-1. Install **Lantaw** (`sender-debug.apk`) on an Android 7.0+ phone.
+---
+
+*Lantaw* is Hiligaynon for "to look, to view". Your screen travels straight from
+your phone to your TV. It never passes through a server on the internet.
+
+> [!NOTE]
+> Lantaw is an early release. It has been tested on an Android emulator and
+> desktop Chrome, **not yet on physical TVs**. If you try it on yours,
+> [please say how it went](https://github.com/engrpanda/lantaw/issues/new?template=tv-report.yml).
+
+## Features
+
+- 📺 **Works with a TV browser.** Samsung, LG, laptops: nothing to install on the screen.
+- ⚡ **TV app for Android TV.** Also Google TV and Fire TV (Fire OS).
+- 🔢 **Simple pairing.** A 4-digit code, or a QR code with the TV app.
+- 🔁 **One tap next time.** The TV app remembers your phone.
+- 📡 **Fully local.** Works on a home router or a phone hotspot with no internet.
+- 🧓 **Handles old browsers.** Falls back automatically to a mode the TV can play.
+
+## Screenshots
+
+| Phone: casting to a TV browser | TV app: waiting for a phone |
+|:---:|:---:|
+| <img src="docs/img/phone-browser.png" alt="Phone showing the address and code to type into the TV browser" width="420"> | <img src="docs/img/tv-app.png" alt="TV app showing a 4-digit code and a QR code" width="420"> |
+
+## Quick start
+
+There is no download release yet, so [build the apps](#build-from-source) first.
+
+### Option A: use the TV's web browser
+
+1. Install **Lantaw** (`sender-debug.apk`) on your phone.
 2. Tap **Use a TV browser or laptop** and allow screen sharing.
-3. On the TV or computer, open the address the phone shows and type the code.
+3. On the TV or computer, open the address your phone shows and type the code.
 
-The page picks the best way that browser can manage:
-
-| Shown as             | How                                    |
-|----------------------|----------------------------------------|
-| Best (smooth)        | WebRTC                                 |
-| Compatible           | H.264 video (Media Source Extensions)  |
-| Basic (slight delay) | JPEG pictures; works without JavaScript |
-
-## Use it with the TV app
-
-For Android TV, Google TV or Fire TV (Fire OS), on the same Wi-Fi.
+### Option B: use the TV app
 
 1. Install **Lantaw TV** (`receiver-debug.apk`) on the TV and open it.
-2. Install **Lantaw** (`sender-debug.apk`) on the phone and open it.
-3. Tap your TV and type the 4-digit code, or scan the QR code on the TV.
-4. Allow screen sharing. Next time it is one tap.
+2. Install **Lantaw** (`sender-debug.apk`) on your phone and open it.
+3. Tap your TV and type the code, or scan the QR code.
+4. Allow screen sharing.
 
-Sound stays on the phone in this version.
+Both devices must be on the same Wi-Fi.
 
-## Run it yourself
+## Browser modes
 
-Needs JDK 17 and the Android SDK (platform 35). Set `ANDROID_HOME`, then:
+The receiver page picks the best mode the browser supports.
+
+| Shown as | Technology | Encrypted |
+|---|---|:---:|
+| Best (smooth) | WebRTC | ✅ |
+| Compatible | H.264 over WebSocket, played with Media Source Extensions | ❌ |
+| Basic (slight delay) | MJPEG stream; works without JavaScript | ❌ |
+
+## How it works
+
+```mermaid
+flowchart LR
+    subgraph Phone
+        C[Screen capture] --> E[Encoder]
+        S[Pairing and web server]
+    end
+    subgraph Screen[TV or computer]
+        A[Lantaw TV app]
+        B[Web browser]
+    end
+    E -- WebRTC --> A
+    E -- WebRTC, H.264 or MJPEG --> B
+    A <-. pairing .-> S
+    B <-. page and pairing .-> S
+```
+
+With the TV app, the phone finds the TV using mDNS and pairs over a WebSocket.
+With a browser, the phone itself serves the receiver page.
+
+## Build from source
+
+**Requirements:** JDK 17 and the Android SDK (platform 35), with `ANDROID_HOME` set.
 
 ```sh
+git clone https://github.com/engrpanda/lantaw.git
+cd lantaw
 ./gradlew assembleDebug     # build both apps
 ./gradlew :core:test        # run the tests
 ```
 
-The APKs appear in `sender/build/outputs/apk/debug/` and
-`receiver/build/outputs/apk/debug/`. To install with the device connected:
+Install with the device connected:
 
 ```sh
-adb install -r receiver/build/outputs/apk/debug/receiver-debug.apk
-adb install -r sender/build/outputs/apk/debug/sender-debug.apk
+adb install -r sender/build/outputs/apk/debug/sender-debug.apk      # phone
+adb install -r receiver/build/outputs/apk/debug/receiver-debug.apk  # TV
 ```
 
-## How it works
+## Project structure
 
-```
- Phone (sender)                                  TV (receiver)
- ──────────────                                  ─────────────
- find TV           ◄──── mDNS / DNS-SD ────      advertises itself
- pair              ───── WebSocket :8765 ───►    checks code, QR or saved secret
- MediaProjection ─► encoder ═══ WebRTC (encrypted, local only) ═══► full screen
-```
-
-| Folder      | What is in it                                                |
-|-------------|--------------------------------------------------------------|
-| `core/`     | Pairing rules and signaling. Plain Kotlin, tested on the PC. |
-| `sender/`   | Phone app: screen capture and streaming.                     |
-| `receiver/` | TV app: pairing screen and playback.                         |
-| `sender/src/main/assets/web/` | The browser receiver page (ES5, no build step). |
-| `docs/`     | The project website, for GitHub Pages.                       |
+| Path | Contents |
+|---|---|
+| `core/` | Pairing, signaling, web server and video packaging. Plain Kotlin with tests. |
+| `sender/` | Phone app: screen capture and streaming. |
+| `sender/src/main/assets/web/` | Browser receiver page (ES5, no build step). |
+| `receiver/` | TV app: pairing screen and playback. |
+| `docs/` | Project website (GitHub Pages). |
 
 ## Security
 
-- A new phone needs the 4-digit code or QR code shown on the TV. Codes work once
-  and expire after 5 minutes.
+- Pairing needs a code from the other device: the TV app shows it, or for browser
+  casting the phone does. Codes work once and expire after 5 minutes.
 - Five wrong tries lock pairing for 30 seconds.
-- Remembered phones prove themselves with a saved secret that is not re-sent.
-- Only one phone can cast at a time, and the TV can disconnect it.
-- Video is encrypted by WebRTC. The browser's **Compatible** and **Basic** modes
-  are **not** encrypted on your network.
-- The pairing messages themselves are **not** encrypted. Someone who is already on
-  your Wi-Fi and capturing traffic while you pair could read the secret. Do not
-  pair on a network you do not trust.
+- Only one viewer or phone can be connected at a time.
+- The TV app remembers a phone using a saved secret that is not re-sent.
 
-## Not built yet
+> [!WARNING]
+> Use Lantaw on Wi-Fi you trust. Pairing messages are not encrypted, and neither
+> are the **Compatible** and **Basic** browser modes. Someone already on your
+> network and capturing traffic could see them.
 
-DLNA mode (1.2), laptop sender (1.3), desktop receiver (1.5), classroom tools
-(2.x) and audio. See the project summary.
+## Roadmap
 
-## Before publishing
+| Version | Feature | Status |
+|---|---|---|
+| 1.0 | Android phone to Android TV app | ✅ Done |
+| 1.1 | Browser receiver for smart TVs and computers | ✅ Done |
+| 1.2 | DLNA mode | Planned |
+| 1.3 | Cast from a laptop | Planned |
+| 1.4 | Better device discovery | Planned |
+| 1.5 | Desktop receiver app | Planned |
+| 2.x | Classroom tools | Planned |
 
-- Check that the name "Lantaw" is free (GitHub, Play Store, trademarks).
-- Register the package names `app.lantaw.sender` and `app.lantaw.receiver` for
-  Android developer verification.
-- Create a release signing key. The builds here are debug builds.
+Sound is not cast yet; it plays on the phone. The full plan is in the
+[project summary](Lantaw%20-%20Project%20Summary.txt).
+
+## Contributing
+
+Bug reports, TV test results, translations and code are welcome. See
+[CONTRIBUTING.md](CONTRIBUTING.md).
+
+## Author
+
+Created by **engrpanda**: [website](https://engrpanda.github.io/) · [GitHub](https://github.com/engrpanda)
 
 ## License
 
-MIT. Dependencies: WebRTC (BSD), Java-WebSocket (MIT), ZXing (Apache 2.0),
-AndroidX (Apache 2.0).
+[MIT](LICENSE) © 2026 engrpanda. Built with [WebRTC](https://webrtc.org/) (BSD),
+[Java-WebSocket](https://github.com/TooTallNate/Java-WebSocket) (MIT),
+[ZXing](https://github.com/zxing/zxing) (Apache 2.0) and AndroidX (Apache 2.0).

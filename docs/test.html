@@ -2,17 +2,25 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<meta name="author" content="engrpanda">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Test my TV - Lantaw</title>
+<link rel="icon" href="img/logo.svg">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
-<nav>
-  <a href="index.html">Home</a>
-  <a href="setup.html">Setup</a>
-  <a href="test.html">Test my TV</a>
-  <a href="connect.html">Connect my TV</a>
-</nav>
+<header>
+  <div class="bar">
+    <a class="logo" href="index.html"><img src="img/logo.svg" alt="">LANTAW</a>
+    <nav>
+      <a href="index.html">Home</a>
+      <a href="setup.html">Setup</a>
+      <a href="test.html" class="here">Test my TV</a>
+      <a href="connect.html">Connect my TV</a>
+      <a href="https://github.com/engrpanda/lantaw">GitHub</a>
+    </nav>
+  </div>
+</header>
 <div class="page">
   <h1>Test my TV</h1>
   <p class="lead">Open this page on the TV or computer you want to use.</p>
@@ -25,6 +33,13 @@
   </div>
   <p class="small">Nothing from this test is sent anywhere.</p>
 </div>
+
+<footer>
+  Created by <a href="https://engrpanda.github.io/">engrpanda</a><br>
+  Free and open source (MIT license)<br>
+  <a href="https://github.com/engrpanda/lantaw">Source code</a>
+  <a href="https://github.com/engrpanda/lantaw/issues">Report a problem</a>
+</footer>
 
 <script>
 /* ES5 only: this has to run on old TV browsers. */
