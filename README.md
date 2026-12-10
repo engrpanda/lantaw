@@ -5,6 +5,8 @@
 Your screen goes straight from your phone to your TV over your own Wi-Fi.
 No cloud server, no account, no Chromecast needed.
 
+**Website:** https://engrpanda.github.io/lantaw/ (setup guides and "Test my TV")
+
 This is **Version 1.1**: an Android phone or tablet casting to an Android TV app,
 or to the web browser of a smart TV, laptop or computer.
 The full plan is in [Lantaw - Project Summary.txt](Lantaw%20-%20Project%20Summary.txt).
