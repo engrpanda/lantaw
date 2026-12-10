@@ -1,6 +1,8 @@
 package app.lantaw.sender
 
 import android.Manifest
+import android.content.ActivityNotFoundException
+import android.provider.Settings
 import android.app.AlertDialog
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -47,6 +49,11 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    private val cameraPermission =
+        registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+            if (granted) openCamera() else toast(R.string.camera_denied)
+        }
+
     private val notificationPermission =
         registerForActivityResult(ActivityResultContracts.RequestPermission()) {
             // Casting works either way; without it the Stop notification is just hidden.
@@ -86,6 +93,15 @@ class MainActivity : ComponentActivity() {
         button(R.id.help).setOnClickListener { showHelp() }
         button(R.id.session_help).setOnClickListener { showHelp() }
         button(R.id.stop).setOnClickListener { CastService.stop(this) }
+        button(R.id.classroom).setOnClickListener { startActivity(Intent(this, TeachActivity::class.java)) }
+        button(R.id.document_camera).setOnClickListener {
+            if (checkSelfPermission(Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) {
+                openCamera()
+            } else {
+                cameraPermission.launch(Manifest.permission.CAMERA)
+            }
+        }
+        button(R.id.no_wifi).setOnClickListener { showHotspotHelp() }
         button(R.id.back).setOnClickListener { CastState.current = CastState.Idle }
         button(R.id.try_again).setOnClickListener { tryAgain() }
     }
@@ -121,6 +137,10 @@ class MainActivity : ComponentActivity() {
             view<TextView>(R.id.browser_code).text = state.code
         }
         button(R.id.stop).visibility = if (failed) View.GONE else View.VISIBLE
+        val casting = state is CastState.Casting || state is CastState.BrowserCasting
+        val tools = if (casting && Classroom.connected) View.VISIBLE else View.GONE
+        button(R.id.classroom).visibility = tools
+        button(R.id.document_camera).visibility = tools
         button(R.id.try_again).visibility = if (failed) View.VISIBLE else View.GONE
         button(R.id.back).visibility = if (failed) View.VISIBLE else View.GONE
         view<TextView>(R.id.session_text).text = when (state) {
@@ -300,6 +320,23 @@ class MainActivity : ComponentActivity() {
                 manager.createScreenCaptureIntent()
             },
         )
+    }
+
+    private fun openCamera() = startActivity(Intent(this, CameraActivity::class.java))
+
+    private fun showHotspotHelp() {
+        AlertDialog.Builder(this)
+            .setTitle(R.string.no_wifi_here)
+            .setMessage(getText(R.string.hotspot_text))
+            .setPositiveButton(R.string.open_settings) { _, _ ->
+                try {
+                    startActivity(Intent(Settings.ACTION_WIRELESS_SETTINGS))
+                } catch (e: ActivityNotFoundException) {
+                    startActivity(Intent(Settings.ACTION_SETTINGS))
+                }
+            }
+            .setNegativeButton(R.string.cancel, null)
+            .show()
     }
 
     private fun showHelp() {

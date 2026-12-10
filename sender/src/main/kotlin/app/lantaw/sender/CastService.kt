@@ -96,9 +96,11 @@ class CastService : Service() {
 
     private fun startCapture(permission: Intent): Boolean {
         try {
+            Classroom.onCastEnding?.invoke()
             stopOutputs()
             stream?.release()
             stream = ScreenStream(this, permission) { main.post { finish(CastState.Idle) } }
+            Classroom.stream = stream
         } catch (e: RuntimeException) {
             Log.e(TAG, "Screen capture failed", e)
             finish(CastState.Failed(R.string.error_capture))
@@ -212,6 +214,7 @@ class CastService : Service() {
                             main.removeCallbacks(connectTimeout)
                             hasCast = true
                             retries = 0
+                            Classroom.connect { signaling.send(Message.Board(it)) }
                             CastState.current = CastState.Casting(current.tvName)
                         }
                         PeerConnection.PeerConnectionState.FAILED -> connectionLost()
@@ -245,6 +248,7 @@ class CastService : Service() {
         client?.close()
         client = null
         stream?.disconnect()
+        Classroom.disconnect()
 
         if (hasCast && retries < MAX_RETRIES) {
             retries++
@@ -267,7 +271,10 @@ class CastService : Service() {
         main.removeCallbacksAndMessages(null)
         client?.close()
         client = null
+        Classroom.onCastEnding?.invoke()
         stopOutputs()
+        Classroom.end()
+        Classroom.stream = null
         stream?.release()
         stream = null
         wakeLock?.let { if (it.isHeld) it.release() }

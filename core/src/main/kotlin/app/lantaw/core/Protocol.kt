@@ -60,6 +60,9 @@ sealed class Message {
 
     data class Ice(val sdpMid: String, val sdpMLineIndex: Int, val candidate: String) : Message()
 
+    /** Phone → screen: one classroom tool action, described in Board.kt. */
+    data class Board(val json: String) : Message()
+
     /** Either side ends the session on purpose, so the other must not reconnect. */
     data object Bye : Message()
 
@@ -76,6 +79,7 @@ sealed class Message {
             is Answer -> json.put("type", "answer").put("sdp", sdp)
             is Ice -> json.put("type", "ice").put("sdpMid", sdpMid).put("sdpMLineIndex", sdpMLineIndex)
                 .put("candidate", candidate)
+            is Board -> return this.json
             Bye -> json.put("type", "bye")
         }
         return json.toString()
@@ -97,6 +101,7 @@ sealed class Message {
                 "offer" -> Offer(j.getString("sdp"))
                 "answer" -> Answer(j.getString("sdp"))
                 "ice" -> Ice(j.getString("sdpMid"), j.getInt("sdpMLineIndex"), j.getString("candidate"))
+                "board" -> Board(text)
                 "bye" -> Bye
                 else -> null
             }

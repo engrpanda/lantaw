@@ -8,7 +8,7 @@ No Chromecast. No account. No internet needed.
 By [**engrpanda**](https://engrpanda.github.io/)
 
 [![License: MIT](https://img.shields.io/badge/license-MIT-FFB300.svg)](LICENSE)
-![Version](https://img.shields.io/badge/version-1.5.0-0D2B45.svg)
+![Version](https://img.shields.io/badge/version-2.0.0-0D2B45.svg)
 ![Platform](https://img.shields.io/badge/sender-Android%207%2B-3DDC84.svg)
 ![Kotlin](https://img.shields.io/badge/Kotlin-2.0-7F52FF.svg)
 
@@ -40,6 +40,7 @@ your phone to your TV. It never passes through a server on the internet.
 - ⚡ **TV app for Android TV.** Also Google TV and Fire TV (Fire OS).
 - 🖥️ **Desktop app for Windows.** Your phone finds the computer by itself.
 - 💻 **Cast from a laptop too.** A single web page, nothing to install, to the TV app.
+- 🍎 **Classroom tools.** Document camera, whiteboard, pen, laser pointer, timer and "Eyes on me", from the teacher's phone.
 - 📸 **Laptop tools.** When a computer is receiving: floating window, photos and recording.
 - 🔢 **Simple pairing.** A 4-digit code, or a QR code with the TV app.
 - 🔁 **One tap next time.** The TV app remembers your phone.
@@ -106,6 +107,23 @@ and type the code. The file is not code-signed, so if Windows warns you, click
 Or install nothing: follow Option A and open the address on the laptop. Move the mouse over the
 picture for **Full screen**, **Floating window**, **Take photo** and **Record**.
 Photos and recordings are saved on the laptop.
+
+### Classroom tools
+
+While casting to the TV app, a web browser or Lantaw Desktop, tap **Classroom tools**.
+
+- **Whiteboard** with blank, grid, lined or graph paper, and several pages.
+- **Pen, highlighter, eraser**, four colors and undo.
+- **Pointer:** your finger becomes a red dot on the TV.
+- **Timer:** countdown or stopwatch, which stays on the TV after you leave the tools.
+- **Eyes on me:** hides the screen behind a calm message.
+- **Document camera** (its own button): the phone's camera shows a book or worksheet.
+  Freeze, zoom, rotate and draw on it.
+
+No Wi-Fi in the classroom? Tap **No Wi-Fi here?** to use the phone's hotspot.
+
+The screen draws these itself, so they stay sharp. They are not available in the
+**Basic** browser mode or the TV's built-in player.
 
 ## Browser modes
 
@@ -177,6 +195,7 @@ npm run dist    # package it for this computer
 | `sender/src/main/assets/web/` | Browser receiver page (ES5, no build step). |
 | `receiver/` | TV app: pairing screen and playback. |
 | `desktop/` | Desktop app (Electron): the same role as the TV app. |
+| `shared-android/` | The classroom drawing view used by both Android apps. |
 | `docs/` | Project website (GitHub Pages). |
 | `docs/laptop.html` | Laptop sender, a self-contained page. |
 
@@ -204,7 +223,8 @@ npm run dist    # package it for this computer
 | 1.3 | Cast from a laptop, laptop receiver tools | ✅ Done |
 | 1.4 | Automatic TV discovery (mDNS and SSDP) | ✅ Done |
 | 1.5 | Desktop receiver app | ✅ Windows. Linux and macOS not built yet |
-| 2.x | Classroom tools | Planned |
+| 2.0 | Classroom tools: document camera, whiteboard, pen, pointer, timer, hotspot help | ✅ Done |
+| 2.1+ | Presenting files, student polls | Planned |
 
 Sound is not cast yet; it plays on the phone. The full plan is in the
 [project summary](Lantaw%20-%20Project%20Summary.txt).

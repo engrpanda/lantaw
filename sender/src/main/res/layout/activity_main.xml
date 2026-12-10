@@ -89,6 +89,14 @@
                 android:textSize="15sp" />
 
             <Button
+                android:id="@+id/no_wifi"
+                style="@android:style/Widget.Material.Button.Borderless"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="@string/no_wifi_here"
+                android:textColor="#FFB300" />
+
+            <Button
                 android:id="@+id/help"
                 style="@android:style/Widget.Material.Button.Borderless"
                 android:layout_width="match_parent"
@@ -160,6 +168,18 @@
                     android:textColor="#B8C7D6"
                     android:textSize="14sp" />
             </LinearLayout>
+
+            <Button
+                android:id="@+id/classroom"
+                style="@style/BigButton"
+                android:text="@string/classroom_tools"
+                android:visibility="gone" />
+
+            <Button
+                android:id="@+id/document_camera"
+                style="@style/BigButton"
+                android:text="@string/document_camera"
+                android:visibility="gone" />
 
             <Button
                 android:id="@+id/stop"

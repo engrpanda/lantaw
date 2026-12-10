@@ -22,6 +22,7 @@
   label { font-size: 15px; cursor: pointer; }
   #viewer { position: fixed; inset: 0; background: #000; }
   video { width: 100%; height: 100%; object-fit: contain; }
+  #board { display: none; position: absolute; top: 0; left: 0; }
   #tools { position: absolute; left: 0; right: 0; bottom: 18px; display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; transition: opacity .3s; }
   #viewer.idle { cursor: none; }
   #viewer.idle #tools { opacity: 0; pointer-events: none; }
@@ -52,12 +53,14 @@
 
 <div id="viewer" hidden>
   <video id="video" autoplay muted playsinline></video>
+  <canvas id="board"></canvas>
   <div id="tools">
     <button id="viewerFull" type="button">Full screen</button>
     <button id="viewerTop" type="button">Keep on top</button>
     <button id="disconnect" type="button">Disconnect</button>
   </div>
 </div>
+<script src="board.js"></script>
 <script src="renderer.js"></script>
 </body>
 </html>

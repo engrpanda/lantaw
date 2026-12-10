@@ -114,6 +114,28 @@ test('a second phone is told the computer is busy, without using up the code', a
   }
 });
 
+test('classroom messages reach the screen', async () => {
+  const { pairing, server, port } = await start();
+  try {
+    const p = phone(port);
+    await p.next();
+    p.send(hello('pin', pairing.pin));
+    await p.next();
+    const received = new Promise((resolve) => server.once('message', resolve));
+    p.send({ type: 'board', op: 'blank', on: true });
+    assert.strictEqual((await received).op, 'blank');
+  } finally {
+    server.stop();
+  }
+});
+
+test("board.js is the same as the browser receiver's", () => {
+  const fs = require('node:fs');
+  const path = require('node:path');
+  const read = (file) => fs.readFileSync(path.join(__dirname, file), 'utf8').replace(/\r\n/g, '\n');
+  assert.strictEqual(read('board.js'), read('../sender/src/main/assets/web/board.js'));
+});
+
 test('nothing gets through before pairing', async () => {
   const { server, port } = await start();
   try {

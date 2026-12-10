@@ -21,6 +21,7 @@
   var message = document.getElementById('message');
   var video = document.getElementById('video');
   var label = document.getElementById('label');
+  var board = window.LantawBoard(document.getElementById('board'));
 
   var modes = [];
   if (window.WebSocket) {
@@ -118,6 +119,8 @@
       peer.addIceCandidate(new window.RTCIceCandidate({
         sdpMid: data.sdpMid, sdpMLineIndex: data.sdpMLineIndex, candidate: data.candidate
       }), ignore, ignore);
+    } else if (data.type === 'board') {
+      board.apply(data);
     } else if (data.type === 'video') {
       startVideo(data.codec);
     } else if (data.type === 'bye') {
@@ -289,6 +292,7 @@
     media = null;
     buffer = null;
     queue = [];
+    board.reset();
     detach();
   }
 

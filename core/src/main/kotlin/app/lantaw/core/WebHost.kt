@@ -2,6 +2,7 @@ package app.lantaw.core
 
 import org.java_websocket.WebSocket
 import org.java_websocket.drafts.Draft_6455
+import org.java_websocket.exceptions.WebsocketNotConnectedException
 import org.java_websocket.handshake.ClientHandshake
 import org.java_websocket.server.WebSocketServer
 import org.json.JSONException
@@ -185,7 +186,11 @@ class WebHost(
 
     private fun withSocket(block: (WebSocket) -> Unit) {
         val connection = synchronized(this) { (viewer as? Viewer.Socket)?.connection } ?: return
-        if (connection.isOpen) block(connection)
+        try {
+            if (connection.isOpen) block(connection)
+        } catch (e: WebsocketNotConnectedException) {
+            // It closed just now; onClose reports that.
+        }
     }
 
     // ---- Pairing ----
@@ -316,6 +321,7 @@ class WebHost(
         when (path) {
             "/" -> respond(out, "200 OK", HTML, page("index.html", "{{WS_PORT}}" to wsPort.toString()))
             "/app.js" -> respond(out, "200 OK", "application/javascript", assets("app.js"))
+            "/board.js" -> respond(out, "200 OK", "application/javascript", assets("board.js"))
             "/basic" -> basicPage(out, query["code"], query["s"])
             "/stream.mjpg" -> pictureStream(socket, out, query["s"])
             else -> respond(out, "404 Not Found", "text/plain", ByteArray(0))

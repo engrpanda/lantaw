@@ -2,6 +2,7 @@
 const $ = (id) => document.getElementById(id);
 const video = $('video');
 const viewer = $('viewer');
+const board = window.LantawBoard($('board'));
 
 let peer = null;
 let waiting = []; // network candidates that arrived before the offer
@@ -21,6 +22,10 @@ window.lantaw.onState((state) => {
 });
 
 window.lantaw.onSignal(async (message) => {
+  if (message.type === 'board') {
+    board.apply(message);
+    return;
+  }
   if (message.type === 'ice') {
     const candidate = { sdpMid: message.sdpMid, sdpMLineIndex: message.sdpMLineIndex, candidate: message.candidate };
     if (peer && peer.remoteDescription) peer.addIceCandidate(candidate).catch(() => {});
@@ -60,6 +65,7 @@ window.lantaw.onSignal(async (message) => {
 video.onplaying = () => {
   viewer.hidden = false;
   $('ready').hidden = true;
+  window.dispatchEvent(new Event('resize'));
   showTools();
 };
 
@@ -67,6 +73,7 @@ window.lantaw.onEnd(() => {
   if (peer) peer.close();
   peer = null;
   waiting = [];
+  board.reset();
   video.srcObject = null;
   viewer.hidden = true;
   $('ready').hidden = false;

@@ -44,19 +44,22 @@ class BrowserCast(
         val server = WebHost({ name -> assets.open("web/$name").use { it.readBytes() } }, pairing, listener)
         server.start()
         host = server
+        // Like turning the phone: the compatible video has a fixed shape.
+        Classroom.onVideoSourceChanged = { if (!stopped) onRotated() }
         pairing.onCodeChanged = { main.post { if (!stopped && mode == null) showWaiting() } }
         main.post(tick)
     }
 
     fun stop() {
         stopped = true
+        Classroom.onVideoSourceChanged = null
         main.removeCallbacks(tick)
         stopStreaming()
         host?.stop()
         host = null
     }
 
-    /** The phone turned: the compatible video has a fixed shape, so start it again. */
+    /** The picture changed shape: the compatible video is fixed, so start it again. */
     fun onRotated() {
         if (mode == ViewMode.COMPATIBLE) startStreaming(ViewMode.COMPATIBLE)
     }
@@ -94,12 +97,15 @@ class BrowserCast(
             // The browser gives up waiting and tries the next way by itself.
             Log.e(TAG, "Could not start $next", e)
         }
+        // The basic picture mode cannot draw the classroom tools.
+        if (next != ViewMode.BASIC) Classroom.connect { host.send(Message.Board(it)) }
         onState(CastState.BrowserCasting)
         refreshSoon()
     }
 
     private fun stopStreaming() {
         mode = null
+        Classroom.disconnect()
         video?.stop()
         video = null
         pictures?.stop()

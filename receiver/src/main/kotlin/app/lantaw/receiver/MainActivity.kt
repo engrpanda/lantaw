@@ -16,6 +16,7 @@ import android.view.WindowManager
 import android.widget.Button
 import android.widget.ImageView
 import android.widget.TextView
+import app.lantaw.board.BoardView
 import app.lantaw.core.Message
 import app.lantaw.core.PairingLink
 import app.lantaw.core.PairingManager
@@ -156,6 +157,7 @@ class MainActivity : Activity() {
             view<TextView>(R.id.status).text = getString(R.string.connecting, deviceName)
             view<TextView>(R.id.connected_device).text = getString(R.string.connected_device, deviceName)
             video.clearImage()
+            resetBoard()
             view<View>(R.id.ready_screen).visibility = View.GONE
             view<View>(R.id.hint).visibility = View.VISIBLE
             main.postDelayed({ view<View>(R.id.hint).visibility = View.GONE }, 5_000)
@@ -165,6 +167,10 @@ class MainActivity : Activity() {
             when (message) {
                 is Message.Offer -> peer.onOffer(message.sdp)
                 is Message.Ice -> peer.onCandidate(message)
+                is Message.Board -> view<BoardView>(R.id.board).apply {
+                    state.apply(message.json)
+                    refresh()
+                }
                 else -> Unit
             }
         }
@@ -186,11 +192,17 @@ class MainActivity : Activity() {
         main.removeCallbacks(giveUpOnSender)
         senderName = null
         peer.close()
+        resetBoard()
         showMenu(false)
         view<View>(R.id.hint).visibility = View.GONE
         view<View>(R.id.ready_screen).visibility = View.VISIBLE
         view<TextView>(R.id.status).text = getString(R.string.waiting)
         showReadyDetails()
+    }
+
+    private fun resetBoard() = view<BoardView>(R.id.board).run {
+        state.reset()
+        refresh()
     }
 
     private fun showReadyDetails() {

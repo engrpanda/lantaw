@@ -63,4 +63,40 @@
     <string name="error_capture">Your phone couldn\'t start sharing its screen. Restart the phone and try again.</string>
 
     <string name="help_text"><b>Is Lantaw for TV open on the TV?</b>\nIt must be on screen, showing a 4-digit code.\n\n<b>Same Wi-Fi?</b>\nPhone and TV must be on the same network. Guest Wi-Fi usually blocks this.\n\n<b>Still stuck?</b>\nTurn on your phone\'s hotspot, connect the TV to it, and try again.\n\n<b>Can\'t install Lantaw for TV?</b>\nTap <b>Use a TV browser or laptop</b>. It works with the web browser on most smart TVs and computers.</string>
+
+    <string name="classroom_tools">Classroom tools</string>
+    <string name="tool_pen">Pen</string>
+    <string name="tool_highlighter">Highlighter</string>
+    <string name="tool_eraser">Eraser</string>
+    <string name="tool_laser">Pointer</string>
+    <string name="ink_color">Color %1$d</string>
+    <string name="undo">Undo</string>
+    <string name="clear">Clear page</string>
+    <string name="previous_page">&lt; Back</string>
+    <string name="next_page">Next page &gt;</string>
+    <string name="page_number">%1$d of %2$d</string>
+    <string name="paper">Paper</string>
+    <string name="timer">Timer</string>
+    <string name="stopwatch">Stopwatch</string>
+    <string name="no_timer">Remove timer</string>
+    <plurals name="minutes">
+        <item quantity="one">%d minute</item>
+        <item quantity="other">%d minutes</item>
+    </plurals>
+    <string name="eyes_on_me">Eyes on me</string>
+    <string name="show_again">Show board</string>
+    <string name="blank_text">Eyes on the teacher</string>
+    <string name="done">Done</string>
+    <string name="document_camera">Document camera</string>
+    <string name="freeze">Freeze</string>
+    <string name="unfreeze">Unfreeze</string>
+    <string name="zoom">Zoom</string>
+    <string name="zoom_level">Zoom %1$s×</string>
+    <string name="rotate">Rotate</string>
+    <string name="clear_drawing">Clear</string>
+    <string name="camera_failed">Couldn\'t use the camera. Close other camera apps and try again.</string>
+    <string name="camera_denied">Lantaw needs the camera to show things on the TV.</string>
+    <string name="no_wifi_here">No Wi-Fi here?</string>
+    <string name="open_settings">Open settings</string>
+    <string name="hotspot_text">Use your phone\'s hotspot instead. Lantaw works without internet.\n\n1. Turn on <b>Hotspot</b> in your phone\'s settings.\n2. On the TV or computer, join that Wi-Fi.\n3. Come back to Lantaw and connect.\n\nTip: turn off mobile data so the TV does not use it.</string>
 </resources>

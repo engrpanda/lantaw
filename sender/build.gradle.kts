@@ -13,8 +13,8 @@ android {
         applicationId = "com.engrpanda.lantaw.phone"
         minSdk = 24
         targetSdk = 35
-        versionCode = 6
-        versionName = "1.5.0"
+        versionCode = 7
+        versionName = "2.0.0"
     }
 
     // The release key lives outside the project so it can never be committed.
@@ -30,6 +30,9 @@ android {
         }
         buildTypes.getByName("release").signingConfig = signingConfigs.getByName("release")
     }
+
+    // The drawing view is the same in both apps.
+    sourceSets.getByName("main").java.srcDir("../shared-android/kotlin")
 
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17

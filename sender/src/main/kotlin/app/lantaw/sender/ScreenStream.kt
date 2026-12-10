@@ -28,6 +28,7 @@ import org.webrtc.SessionDescription
 import org.webrtc.SurfaceTextureHelper
 import org.webrtc.VideoFrame
 import org.webrtc.VideoSink
+import org.webrtc.VideoSource
 import org.webrtc.VideoTrack
 import kotlin.math.max
 import kotlin.math.roundToInt
@@ -48,6 +49,9 @@ class ScreenStream(
     private val capturer: ScreenCapturerAndroid
     private val textureHelper: SurfaceTextureHelper
     private val track: VideoTrack
+    private val source: VideoSource
+    /** While set, the camera's picture is sent instead of the screen's. */
+    @Volatile private var camera: DocumentCamera? = null
     private var connection: PeerConnection? = null
     private val pendingCandidates = mutableListOf<IceCandidate>()
     private var remoteSet = false
@@ -85,7 +89,7 @@ class ScreenStream(
             override fun onStop() = onCaptureEnded()
         })
         textureHelper = SurfaceTextureHelper.create("LantawCapture", egl.eglBaseContext)
-        val source = factory.createVideoSource(true)
+        source = factory.createVideoSource(true)
         capturer.initialize(textureHelper, context.applicationContext, restamped(source.capturerObserver))
         size = captureSize()
         capturer.startCapture(size.first, size.second, FPS)
@@ -151,12 +155,31 @@ class ScreenStream(
         return true
     }
 
+    /** Width and height of whatever is being sent now. */
+    val videoSize: Pair<Int, Int>
+        get() = if (camera != null) DocumentCamera.WIDTH to DocumentCamera.HEIGHT else size
+
+    /** @throws RuntimeException if the camera cannot be used. */
+    fun startCamera(onError: () -> Unit): DocumentCamera {
+        stopCamera()
+        return DocumentCamera(context, egl.eglBaseContext, source.capturerObserver, onError).also { camera = it }
+    }
+
+    fun stopCamera() {
+        val current = camera ?: return
+        current.stop()
+        camera = null
+        refresh()
+    }
+
     fun addSink(sink: VideoSink) = track.addSink(sink)
 
     fun removeSink(sink: VideoSink) = track.removeSink(sink)
 
-    /** Delivers the current picture again, even if the screen has not changed. */
-    fun refresh() = textureHelper.forceFrame()
+    /** Delivers the current picture again, even if it has not changed. */
+    fun refresh() {
+        camera?.refresh() ?: textureHelper.forceFrame()
+    }
 
     fun disconnect() {
         main.removeCallbacks(keepSending)
@@ -168,6 +191,7 @@ class ScreenStream(
 
     fun release() {
         disconnect()
+        stopCamera()
         capturer.stopCapture()
         capturer.dispose()
         track.dispose()
@@ -182,6 +206,7 @@ class ScreenStream(
      */
     private fun restamped(target: CapturerObserver) = object : CapturerObserver by target {
         override fun onFrameCaptured(frame: VideoFrame) {
+            if (camera != null) return
             target.onFrameCaptured(VideoFrame(frame.buffer, frame.rotation, System.nanoTime()))
         }
     }

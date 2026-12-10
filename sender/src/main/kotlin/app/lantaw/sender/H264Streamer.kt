@@ -18,13 +18,13 @@ class H264Streamer(stream: ScreenStream, private val host: WebHost) : H264Encode
     private var skipping = false
 
     init {
-        val (screenWidth, screenHeight) = stream.size
+        val (screenWidth, screenHeight) = stream.videoSize
         val scale = minOf(1f, MAX_SIDE.toFloat() / max(screenWidth, screenHeight))
         width = (screenWidth * scale).roundToInt() / 16 * 16
         height = (screenHeight * scale).roundToInt() / 16 * 16
     }
 
-    private val encoder = H264Encoder(stream, width, height, letterbox = false, output = this)
+    private val encoder = H264Encoder(stream, width, height, letterbox = true, output = this)
 
     fun stop() = encoder.stop()
 

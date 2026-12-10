@@ -20,7 +20,7 @@ function parse(data) {
 }
 
 /**
- * Events: 'connected' (deviceName), 'message' (offer or ice), 'gone' (onPurpose).
+ * Events: 'connected' (deviceName), 'message' (offer, ice or board), 'gone' (onPurpose).
  */
 class SignalingServer extends EventEmitter {
   constructor({ id, name, pairing, port = 8765, host, helloTimeoutMs = 10000 }) {
@@ -101,7 +101,7 @@ class SignalingServer extends EventEmitter {
     if (message.type === 'bye') {
       this.release(socket, true);
       socket.close();
-    } else if (message.type === 'offer' || message.type === 'ice') {
+    } else if (message.type === 'offer' || message.type === 'ice' || message.type === 'board') {
       this.emit('message', message);
     }
   }

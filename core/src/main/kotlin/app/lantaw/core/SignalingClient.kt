@@ -1,5 +1,6 @@
 package app.lantaw.core
 
+import org.java_websocket.exceptions.WebsocketNotConnectedException
 import org.java_websocket.client.WebSocketClient
 import org.java_websocket.handshake.ServerHandshake
 import java.net.URI
@@ -45,7 +46,11 @@ class SignalingClient(
     fun connect() = socket.connect()
 
     fun send(message: Message) {
-        if (socket.isOpen) socket.send(message.encode())
+        try {
+            if (socket.isOpen) socket.send(message.encode())
+        } catch (e: WebsocketNotConnectedException) {
+            // It closed just now; onClose reports that.
+        }
     }
 
     /** Ends the session without further callbacks. */

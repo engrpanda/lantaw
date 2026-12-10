@@ -1,6 +1,7 @@
 package app.lantaw.core
 
 import org.java_websocket.WebSocket
+import org.java_websocket.exceptions.WebsocketNotConnectedException
 import org.java_websocket.drafts.Draft_6455
 import org.java_websocket.handshake.ClientHandshake
 import org.java_websocket.server.WebSocketServer
@@ -83,13 +84,21 @@ class SignalingServer(
 
     fun send(message: Message) {
         val conn = synchronized(this) { active } ?: return
-        if (conn.isOpen) conn.send(message.encode())
+        sendIfOpen(conn, message)
+    }
+
+    private fun sendIfOpen(conn: WebSocket, message: Message) {
+        try {
+            if (conn.isOpen) conn.send(message.encode())
+        } catch (e: WebsocketNotConnectedException) {
+            // It closed just now; onClose reports that.
+        }
     }
 
     /** The TV user pressed Disconnect. */
     fun disconnectSender() {
         val conn = synchronized(this) { active } ?: return
-        if (conn.isOpen) conn.send(Message.Bye.encode())
+        sendIfOpen(conn, Message.Bye)
         release(conn, onPurpose = true)
         conn.close()
     }
@@ -108,7 +117,7 @@ class SignalingServer(
                 release(conn, onPurpose = true)
                 conn.close()
             }
-            is Message.Offer, is Message.Ice -> listener.onMessage(message)
+            is Message.Offer, is Message.Ice, is Message.Board -> listener.onMessage(message)
             else -> Unit
         }
     }
