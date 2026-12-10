@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Lantaw</string>
+    <string name="brand">LANTAW</string>
+    <string name="connect_title">Connect to a TV</string>
+    <string name="first_run">1. Open <b>Lantaw TV</b> on your TV.\n2. Connect your phone to the same Wi-Fi.\n3. Tap your TV below, or scan the code on the TV.</string>
+    <string name="connect_to">Connect to %1$s</string>
+    <string name="searching">Searching for TVs…</string>
+    <string name="found_tvs">TVs found:</string>
+    <string name="scan_qr">Scan QR code</string>
+    <string name="enter_code">Enter TV code</string>
+    <string name="sound_note">Sound plays on your phone for now.</string>
+    <string name="not_working">It\'s not working</string>
+    <string name="scan_prompt">Point the camera at the code on your TV</string>
+    <string name="not_lantaw_code">That isn\'t the code from Lantaw TV.</string>
+
+    <string name="code_title">Enter the code on your TV</string>
+    <string name="code_hint">4-digit code</string>
+    <string name="address_hint">TV address (shown on the TV)</string>
+    <string name="bad_code">Type the 4 numbers shown on your TV.</string>
+    <string name="bad_address">Type the TV address exactly as the TV shows it, for example 192.168.1.42</string>
+    <string name="pick_tv">Which TV?</string>
+    <string name="other_tv">My TV isn\'t listed</string>
+    <string name="connect">Connect</string>
+    <string name="cancel">Cancel</string>
+    <string name="ok">OK</string>
+
+    <string name="permission_title">One more step</string>
+    <string name="permission_text">Next, your phone asks if Lantaw may show your screen.\n\nTap <b>Start</b> (or <b>Start now</b>). If it asks what to share, choose <b>Entire screen</b>.\n\nEverything on your screen, including messages, will appear on the TV. It stays on your Wi-Fi.</string>
+    <string name="permission_denied">Lantaw needs your OK to show your screen on the TV.</string>
+    <string name="continue_button">Continue</string>
+
+    <string name="state_connecting">Connecting to %1$s…</string>
+    <string name="state_casting">Casting to %1$s ●</string>
+    <string name="state_reconnecting">Connection lost. Reconnecting to %1$s…</string>
+    <string name="stop">Stop</string>
+    <string name="try_again">Try again</string>
+    <string name="back">Back</string>
+
+    <string name="channel_name">Casting</string>
+    <string name="notification_text">Your screen is showing on the TV</string>
+
+    <string name="error_unreachable">Couldn\'t reach your TV.\n\nCheck that Lantaw TV is open, and that your phone and TV are on the same Wi-Fi (not a guest network).</string>
+    <string name="error_blocked">Your Wi-Fi isn\'t letting the picture through.\n\nTry your main network, or turn on your phone\'s hotspot and connect the TV to it.</string>
+    <string name="error_wrong_code">That code didn\'t match. Check the code on your TV and try again.</string>
+    <string name="error_locked">Too many tries. Wait half a minute, then use the new code on your TV.</string>
+    <string name="error_busy">Another phone is using this TV.\n\nOn the TV remote, press OK and choose Disconnect.</string>
+    <string name="error_forgotten">Your TV doesn\'t remember this phone. Scan the QR code or enter the TV code.</string>
+    <string name="error_version">Your phone and TV have different versions of Lantaw. Update both.</string>
+    <string name="error_capture">Your phone couldn\'t start sharing its screen. Restart the phone and try again.</string>
+
+    <string name="help_text"><b>Is Lantaw TV open on the TV?</b>\nIt must be on screen, showing a 4-digit code.\n\n<b>Same Wi-Fi?</b>\nPhone and TV must be on the same network. Guest Wi-Fi usually blocks this.\n\n<b>Still stuck?</b>\nTurn on your phone\'s hotspot, connect the TV to it, and try again.\n\n<b>Can\'t install Lantaw TV?</b>\nThis version needs an Android TV, Google TV or Fire TV (Fire OS). A streaming stick plugged into your TV\'s HDMI port works too.</string>
+</resources>

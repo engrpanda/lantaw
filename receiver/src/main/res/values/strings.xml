@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Lantaw TV</string>
+    <string name="brand">LANTAW</string>
+    <string name="ready">Ready</string>
+    <string name="scan_qr">Open Lantaw on your phone and scan this,\nor type the code</string>
+    <string name="waiting">Waiting for a phone…</string>
+    <string name="connecting">Connecting to %1$s…</string>
+    <string name="reconnecting">Connection lost. Waiting for the phone to come back…</string>
+    <string name="tv_address">TV address: %1$s</string>
+    <string name="no_wifi">This TV is not connected to Wi-Fi.\nConnect it to the same network as your phone.</string>
+    <string name="start_failed">Lantaw could not start.\nClose other casting apps, then open Lantaw again.</string>
+    <string name="connected_device">Connected device:\n%1$s</string>
+    <string name="disconnect">Disconnect</string>
+    <string name="keep_watching">Keep watching</string>
+    <string name="press_ok">Press OK to disconnect</string>
+    <string name="qr_description">QR code to connect your phone</string>
+</resources>

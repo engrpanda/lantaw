@@ -1,0 +1,137 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:fillViewport="true"
+    android:fitsSystemWindows="true">
+
+    <FrameLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content">
+
+        <LinearLayout
+            android:id="@+id/home"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center"
+            android:orientation="vertical"
+            android:padding="24dp">
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center"
+                android:letterSpacing="0.2"
+                android:text="@string/brand"
+                android:textColor="#FFFFFF"
+                android:textSize="32sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="12dp"
+                android:gravity="center"
+                android:text="@string/connect_title"
+                android:textColor="#B8C7D6"
+                android:textSize="20sp" />
+
+            <TextView
+                android:id="@+id/first_run"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:lineSpacingExtra="4dp"
+                android:text="@string/first_run"
+                android:textColor="#FFFFFF"
+                android:textSize="17sp" />
+
+            <Button
+                android:id="@+id/connect_saved"
+                style="@style/BigButton" />
+
+            <TextView
+                android:id="@+id/search_status"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="16dp"
+                android:text="@string/searching"
+                android:textColor="#B8C7D6"
+                android:textSize="16sp" />
+
+            <LinearLayout
+                android:id="@+id/found_list"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical" />
+
+            <Button
+                android:id="@+id/scan_qr"
+                style="@style/BigButton"
+                android:text="@string/scan_qr" />
+
+            <Button
+                android:id="@+id/enter_code"
+                style="@style/BigButton"
+                android:text="@string/enter_code" />
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="20dp"
+                android:gravity="center"
+                android:text="@string/sound_note"
+                android:textColor="#B8C7D6"
+                android:textSize="15sp" />
+
+            <Button
+                android:id="@+id/help"
+                style="@android:style/Widget.Material.Button.Borderless"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="@string/not_working"
+                android:textColor="#FFB300" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/session"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center"
+            android:orientation="vertical"
+            android:padding="24dp"
+            android:visibility="gone">
+
+            <TextView
+                android:id="@+id/session_text"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="24dp"
+                android:gravity="center"
+                android:textColor="#FFFFFF"
+                android:textSize="22sp" />
+
+            <Button
+                android:id="@+id/stop"
+                style="@style/BigButton"
+                android:text="@string/stop" />
+
+            <Button
+                android:id="@+id/try_again"
+                style="@style/BigButton"
+                android:text="@string/try_again" />
+
+            <Button
+                android:id="@+id/back"
+                style="@style/BigButton"
+                android:text="@string/back" />
+
+            <Button
+                android:id="@+id/session_help"
+                style="@android:style/Widget.Material.Button.Borderless"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="@string/not_working"
+                android:textColor="#FFB300" />
+        </LinearLayout>
+    </FrameLayout>
+</ScrollView>

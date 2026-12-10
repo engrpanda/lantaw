@@ -1,0 +1,206 @@
+package app.lantaw.sender
+
+import android.content.Context
+import android.content.Intent
+import android.hardware.display.DisplayManager
+import android.media.projection.MediaProjection
+import android.util.DisplayMetrics
+import android.util.Log
+import android.view.Display
+import app.lantaw.core.Message
+import org.webrtc.DataChannel
+import org.webrtc.DefaultVideoEncoderFactory
+import org.webrtc.EglBase
+import org.webrtc.IceCandidate
+import org.webrtc.MediaConstraints
+import org.webrtc.MediaStream
+import org.webrtc.MediaStreamTrack
+import org.webrtc.PeerConnection
+import org.webrtc.PeerConnectionFactory
+import org.webrtc.RtpParameters
+import org.webrtc.RtpTransceiver
+import org.webrtc.ScreenCapturerAndroid
+import org.webrtc.SdpObserver
+import org.webrtc.SessionDescription
+import org.webrtc.SurfaceTextureHelper
+import org.webrtc.VideoTrack
+import kotlin.math.max
+import kotlin.math.roundToInt
+
+/**
+ * Captures the screen and sends it over WebRTC. The capture lasts as long as this
+ * object; [connect] can be called again to reconnect without asking the user again.
+ *
+ * Call from the main thread. [send] and [onConnection] are called from WebRTC threads.
+ */
+class ScreenStream(
+    private val context: Context,
+    permission: Intent,
+    onCaptureEnded: () -> Unit,
+) {
+    private val egl = EglBase.create()
+    private val factory: PeerConnectionFactory
+    private val capturer: ScreenCapturerAndroid
+    private val textureHelper: SurfaceTextureHelper
+    private val track: VideoTrack
+    private var connection: PeerConnection? = null
+    private val pendingCandidates = mutableListOf<IceCandidate>()
+    private var remoteSet = false
+    private var size: Pair<Int, Int>
+
+    init {
+        PeerConnectionFactory.initialize(
+            PeerConnectionFactory.InitializationOptions.builder(context.applicationContext)
+                .createInitializationOptions(),
+        )
+        factory = PeerConnectionFactory.builder()
+            // Hardware H.264, baseline profile: the widest TV decoder support.
+            .setVideoEncoderFactory(DefaultVideoEncoderFactory(egl.eglBaseContext, true, false))
+            .createPeerConnectionFactory()
+
+        capturer = ScreenCapturerAndroid(permission, object : MediaProjection.Callback() {
+            override fun onStop() = onCaptureEnded()
+        })
+        textureHelper = SurfaceTextureHelper.create("LantawCapture", egl.eglBaseContext)
+        val source = factory.createVideoSource(true)
+        capturer.initialize(textureHelper, context.applicationContext, source.capturerObserver)
+        size = captureSize()
+        capturer.startCapture(size.first, size.second, FPS)
+        track = factory.createVideoTrack("screen", source)
+    }
+
+    /** Starts a new connection and produces an offer for the TV. */
+    fun connect(send: (Message) -> Unit, onConnection: (PeerConnection.PeerConnectionState) -> Unit) {
+        disconnect()
+        val config = PeerConnection.RTCConfiguration(emptyList()).apply {
+            sdpSemantics = PeerConnection.SdpSemantics.UNIFIED_PLAN
+        }
+        val pc = checkNotNull(factory.createPeerConnection(config, observer(send, onConnection)))
+        connection = pc
+
+        val transceiver = pc.addTransceiver(
+            track,
+            RtpTransceiver.RtpTransceiverInit(RtpTransceiver.RtpTransceiverDirection.SEND_ONLY),
+        )
+        preferH264(transceiver)
+        val sender = transceiver.sender
+        val parameters = sender.parameters
+        // When Wi-Fi is weak, lower both resolution and frame rate.
+        parameters.degradationPreference = RtpParameters.DegradationPreference.BALANCED
+        parameters.encodings.forEach {
+            it.maxBitrateBps = MAX_BITRATE
+            it.maxFramerate = FPS
+        }
+        sender.parameters = parameters
+
+        pc.createOffer(
+            object : LoggingSdpObserver() {
+                override fun onCreateSuccess(description: SessionDescription) {
+                    pc.setLocalDescription(LoggingSdpObserver(), description)
+                    send(Message.Offer(description.description))
+                }
+            },
+            MediaConstraints(),
+        )
+    }
+
+    fun onAnswer(sdp: String) {
+        val pc = connection ?: return
+        pc.setRemoteDescription(LoggingSdpObserver(), SessionDescription(SessionDescription.Type.ANSWER, sdp))
+        remoteSet = true
+        pendingCandidates.forEach { pc.addIceCandidate(it) }
+        pendingCandidates.clear()
+    }
+
+    fun onCandidate(ice: Message.Ice) {
+        val candidate = IceCandidate(ice.sdpMid, ice.sdpMLineIndex, ice.candidate)
+        val pc = connection
+        if (pc != null && remoteSet) pc.addIceCandidate(candidate) else pendingCandidates.add(candidate)
+    }
+
+    /** Follows the phone between portrait and landscape. */
+    fun onRotated() {
+        val next = captureSize()
+        if (next == size) return
+        size = next
+        capturer.changeCaptureFormat(next.first, next.second, FPS)
+    }
+
+    fun disconnect() {
+        connection?.dispose()
+        connection = null
+        remoteSet = false
+        pendingCandidates.clear()
+    }
+
+    fun release() {
+        disconnect()
+        capturer.stopCapture()
+        capturer.dispose()
+        track.dispose()
+        textureHelper.dispose()
+        factory.dispose()
+        egl.release()
+    }
+
+    /** The screen's shape, scaled so the long side is at most 1920 pixels. */
+    @Suppress("DEPRECATION")
+    private fun captureSize(): Pair<Int, Int> {
+        val display = (context.getSystemService(Context.DISPLAY_SERVICE) as DisplayManager)
+            .getDisplay(Display.DEFAULT_DISPLAY)
+        val metrics = DisplayMetrics().also { display.getRealMetrics(it) }
+        val scale = minOf(1f, MAX_SIDE.toFloat() / max(metrics.widthPixels, metrics.heightPixels))
+        // Video encoders want dimensions that are multiples of 16 or at least even.
+        fun fit(pixels: Int) = (pixels * scale).roundToInt() / 16 * 16
+        return fit(metrics.widthPixels) to fit(metrics.heightPixels)
+    }
+
+    private fun preferH264(transceiver: RtpTransceiver) {
+        val codecs = factory.getRtpSenderCapabilities(MediaStreamTrack.MediaType.MEDIA_TYPE_VIDEO).codecs
+        // A stable sort: H.264 first, everything else stays as a fallback.
+        transceiver.setCodecPreferences(codecs.sortedByDescending { it.name.equals("H264", ignoreCase = true) })
+    }
+
+    private fun observer(
+        send: (Message) -> Unit,
+        onConnection: (PeerConnection.PeerConnectionState) -> Unit,
+    ) = object : PeerConnection.Observer {
+        override fun onIceCandidate(candidate: IceCandidate) {
+            send(Message.Ice(candidate.sdpMid, candidate.sdpMLineIndex, candidate.sdp))
+        }
+
+        override fun onConnectionChange(newState: PeerConnection.PeerConnectionState) {
+            Log.i(TAG, "Connection: $newState")
+            onConnection(newState)
+        }
+
+        override fun onSignalingChange(state: PeerConnection.SignalingState) = Unit
+        override fun onIceConnectionChange(state: PeerConnection.IceConnectionState) = Unit
+        override fun onIceConnectionReceivingChange(receiving: Boolean) = Unit
+        override fun onIceGatheringChange(state: PeerConnection.IceGatheringState) = Unit
+        override fun onIceCandidatesRemoved(candidates: Array<out IceCandidate>) = Unit
+        override fun onAddStream(stream: MediaStream) = Unit
+        override fun onRemoveStream(stream: MediaStream) = Unit
+        override fun onDataChannel(channel: DataChannel) = Unit
+        override fun onRenegotiationNeeded() = Unit
+    }
+
+    private open class LoggingSdpObserver : SdpObserver {
+        override fun onCreateSuccess(description: SessionDescription) = Unit
+        override fun onSetSuccess() = Unit
+        override fun onCreateFailure(error: String) {
+            Log.w(TAG, "Could not create offer: $error")
+        }
+
+        override fun onSetFailure(error: String) {
+            Log.w(TAG, "Could not apply session: $error")
+        }
+    }
+
+    private companion object {
+        const val TAG = "Lantaw"
+        const val FPS = 30
+        const val MAX_SIDE = 1920
+        const val MAX_BITRATE = 8_000_000
+    }
+}

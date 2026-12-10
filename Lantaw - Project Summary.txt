@@ -1,0 +1,1086 @@
+Lantaw — Universal TV Casting App — Project Summary
+
+Name: Lantaw (Ilonggo/Hiligaynon: "to look, to view")
+Tagline: "Lantaw: Cast your phone to any TV."
+License: MIT (open source)
+
+
+1. Project Concept
+
+Build a universal screen-casting / screen-mirroring system that allows users to cast their:
+
+- 📱 Android phone
+- 📱 Android tablet
+- 💻 Laptop/desktop
+
+to a TV over the local Wi-Fi network.
+
+The main goal is to solve the problem where an older Smart TV does not support Chromecast, AirPlay, Miracast, or other modern casting technologies.
+
+The system should provide several receiver options, tried in order of quality:
+
+1. Install a dedicated TV Receiver app
+2. Use the TV's built-in web browser without installing anything
+3. Use a casting feature the TV already has (DLNA, Miracast, etc.)
+4. Use a cheap external HDMI device when nothing else works
+   (streaming stick, Raspberry Pi, old phone, old laptop)
+
+Any screen with a modern browser can also be a receiver: a laptop, desktop PC,
+tablet, monitor or projector (see section 7B: phone → laptop).
+
+---
+
+2. Basic Architecture
+
+                    CASTING SYSTEM
+                         │
+              ┌──────────┴──────────┐
+              │                     │
+        SENDER DEVICES          TV RECEIVER
+              │                     │
+       ┌──────┼──────┐      ┌───────┼────────┐
+       │      │      │      │       │        │
+    Android Tablet Laptop  TV App  TV Browser  TV Built-in (DLNA)
+       │      │      │      │       │        │
+       └──────┴──────┴──────┴───────┴────────┘
+                         │
+                       Wi-Fi
+
+Everything should preferably operate directly over the local network.
+
+The actual screen/video stream should not need to pass through a cloud server.
+
+---
+
+3. Sender Devices
+
+Android Phone
+
+The Android application captures the device screen using:
+
+Android MediaProjection
+
+The captured screen is encoded using hardware video encoding where available, preferably:
+
+H.264 (Constrained Baseline / Main profile, for maximum TV decoder compatibility)
+
+The video is then transmitted to the TV receiver.
+
+The Android sender also runs a small local web server. This server hosts the
+TV Browser Receiver page, so the TV browser can load it straight from the phone
+without any cloud server.
+
+Android Tablet
+
+Use the same Android sender technology.
+
+The tablet should behave essentially the same as an Android phone.
+
+Laptop
+
+Initially, avoid requiring a dedicated Windows application.
+
+A web-based sender can potentially use:
+
+Browser → getDisplayMedia() → WebRTC → TV
+
+This allows a laptop user to share their desktop through a browser.
+
+A dedicated Windows application can be added later if necessary.
+
+---
+
+4. TV Receiver — Mode A: Dedicated TV Receiver App
+
+For TVs that support Android applications:
+
+- Android TV
+- Google TV
+- Amazon Fire TV running Fire OS (same APK; avoid depending on Google Play Services)
+  NOTE: newer Fire TV models running Vega OS (Linux-based, e.g. Fire TV Stick 4K
+  Select and the 2026 Fire TV Stick HD) cannot install APKs. Use the browser
+  receiver there, or a Vega OS app (.vpkg) through the Amazon Appstore later.
+- compatible Android-based Smart TVs
+- Android TV boxes and HDMI sticks
+
+The user installs the receiver APK.
+
+Example:
+
+Browser / GitHub Release / Google Play / Amazon Appstore
+        ↓
+Download APK
+        ↓
+Install TV Receiver
+        ↓
+Open Receiver
+        ↓
+TV displays pairing information
+        ↓
+Phone / Tablet / Laptop connects
+
+The TV application becomes a dedicated full-screen receiver.
+
+TV Receiver Screen
+
+Example:
+
+┌──────────────────────────────────┐
+│                                  │
+│              LANTAW              │
+│                                  │
+│             READY                │
+│                                  │
+│             4821                 │
+│                                  │
+│   Scan QR with your phone        │
+│                                  │
+│      Waiting for device...       │
+│                                  │
+└──────────────────────────────────┘
+
+---
+
+5. TV Receiver — Mode B: TV Browser Receiver
+
+For TVs where an APK cannot be installed, use the TV's built-in browser.
+
+The user opens a receiver webpage served by the phone.
+
+Example:
+
+http://192.168.1.42:8080
+
+(shown in large text on the phone)
+
+Note: many TV browsers cannot resolve ".local" names (mDNS), so an address like
+http://lantaw.local should only be offered as an extra, never as the only option.
+
+Optional short-address helper (no video through the cloud):
+
+TV browser opens a short address such as  lantaw.app (example; check availability)
+        ↓
+User enters the 4-digit code shown on the phone
+        ↓
+Website redirects the TV to the phone's local address
+        ↓
+Video flows locally, phone → TV
+
+The browser becomes the receiver.
+
+No TV application installation is required.
+
+This mode is especially useful for:
+
+- Samsung Smart TVs
+- LG Smart TVs
+- older Smart TVs
+- unknown TV platforms
+- TVs where APK installation isn't possible
+
+Compatibility depends on the capabilities of the TV's browser.
+
+Browser receiver build rules (for old TV browsers):
+
+- compile the receiver JavaScript down to ES5
+- no modern frameworks; keep the page very small
+- large text and remote-control (arrow keys / OK) navigation
+- every feature must have a fallback (see section 9)
+
+---
+
+6. TV Receiver — Mode C: Built-in TV Casting Features
+
+Many Smart TVs from roughly 2011 onward have no Chromecast but DO have a
+built-in media receiver that can be reached with no install and no browser:
+
+- DLNA / UPnP Media Renderer (very common on Samsung, LG, Sony, Panasonic,
+  Philips, Hisense, TCL and many no-name smart TVs)
+- Miracast / "Screen Mirroring" sink (common on Samsung, LG, Sony, Roku TVs)
+
+DLNA mode:
+
+Phone discovers the TV with SSDP
+        ↓
+Phone serves the screen as a live H.264 stream (MPEG-TS or fragmented MP4 over HTTP)
+        ↓
+Phone tells the TV's DLNA renderer to play that stream URL
+        ↓
+TV plays it with its own hardware video player
+
+Trade-off: higher latency (typically a few seconds), so it suits videos, photos
+and presentations more than games. But it reaches TVs with no usable browser and
+no app store access.
+
+Miracast / built-in mirroring:
+
+If the sender device and TV both support it, the app can simply guide the user
+to the built-in mirroring option instead of using its own stream.
+
+---
+
+7. TV Receiver — Mode D: External HDMI Device
+
+For TVs that have no usable browser, no app installation, and no built-in
+casting, and for non-smart TVs, an external device plugged into the TV's HDMI
+port becomes the receiver.
+
+Supported external devices:
+
+┌──────────────────────────────┬────────────────────────────┬──────────────────────────────┐
+│ Device                       │ Receiver used              │ Notes                        │
+├──────────────────────────────┼────────────────────────────┼──────────────────────────────┤
+│ Google TV / Android TV stick │ Receiver APK               │ Best choice. Prefer Google-  │
+│ or box (certified)           │                            │ certified devices            │
+│ Fire TV with Fire OS         │ Receiver APK               │ Fire TV Stick 4K Max, Cube,  │
+│                              │                            │ older sticks                 │
+│ Fire TV with Vega OS         │ Browser only / not         │ AVOID buying for this app    │
+│                              │ supported                  │                              │
+│ Raspberry Pi 4 / 5           │ Desktop Receiver (Linux)   │ Pi 4 has hardware H.264      │
+│                              │ or browser kiosk           │ decode; Pi 5 decodes H.264   │
+│                              │                            │ in software                  │
+│ Old Android phone / tablet   │ Receiver APK               │ Needs USB-C video output     │
+│                              │                            │ (only some models) + adapter │
+│ Old laptop / mini PC         │ Desktop Receiver or        │ HDMI cable to TV             │
+│                              │ browser                    │                              │
+│ No-name uncertified Android  │ Receiver APK               │ Not recommended: some have   │
+│ boxes                        │                            │ shipped with malware         │
+└──────────────────────────────┴────────────────────────────┴──────────────────────────────┘
+
+Very old TVs with no HDMI port (only red/white/yellow AV input):
+add an HDMI-to-AV (composite) converter between the device and the TV.
+
+---
+
+7A. External Device Setup Guide (user-facing)
+
+Guide 1 — Google TV / Android TV stick
+
+1. Plug the stick into the TV's HDMI port and into power.
+2. Select that HDMI input on the TV and finish the stick's setup (Wi-Fi, account).
+3. Connect it to the SAME Wi-Fi network as your phone.
+4. Install Lantaw Receiver:
+   a) Easiest: from the Google Play Store (once published), or
+   b) Sideload:
+      - Settings → System → About → click "Android TV OS build" 7 times
+        (Developer mode on)
+      - Install a downloader or file manager app from the Play Store
+      - Settings → Apps → Security & restrictions → Unknown sources →
+        allow that app
+      - Open it and enter the Lantaw APK download address
+5. Open Lantaw Receiver. The TV shows the pairing code and QR code.
+6. On your phone: open Lantaw → Connect → scan the QR code or enter the code.
+
+Guide 2 — Fire TV (Fire OS models only)
+
+1. Check the model: Settings → My Fire TV → About. If it says Vega OS,
+   APK installation is not possible; use the TV browser method instead.
+2. Settings → My Fire TV → About → click the device name 7 times
+   (Developer Options appear).
+3. Settings → My Fire TV → Developer Options → Install unknown apps →
+   turn on for the Downloader app (install Downloader from the Appstore first).
+4. Open Downloader → enter the Lantaw APK download address → Install.
+5. Open Lantaw Receiver and pair as above.
+
+Guide 3 — Raspberry Pi
+
+1. Flash Raspberry Pi OS (with desktop) using Raspberry Pi Imager; set Wi-Fi
+   in the Imager settings.
+2. Connect the Pi to the TV with HDMI and boot it.
+3. Install Lantaw Desktop Receiver (Linux ARM build), or run the provided
+   install script. It starts full-screen on boot.
+   (Later: provide a ready-made "Lantaw Pi" SD card image.)
+4. The TV shows the pairing code. Pair from the phone.
+
+Guide 4 — Old Android phone or tablet as a dongle
+
+1. Check that the phone supports video output over USB-C (DisplayPort Alt Mode)
+   or HDMI/MHL. Many phones do not.
+2. Connect a USB-C-to-HDMI adapter (one with power pass-through) and keep it charging.
+3. Install the Lantaw Receiver APK on the old phone.
+4. Open it, turn off screen timeout, and pair from your main phone.
+
+Guide 5 — Old laptop or mini PC
+
+1. Connect the laptop to the TV with an HDMI cable.
+2. Install Lantaw Desktop Receiver, or open the receiver page in a
+   modern browser (Chrome/Edge/Firefox) and press F11 for full screen.
+3. Set the laptop not to sleep while plugged in. Pair from the phone.
+
+---
+
+7B. Laptop / PC as a Receiver (phone → laptop)
+
+Yes, a laptop or desktop can receive the phone screen, and it is the easiest
+receiver to support because modern desktop browsers have full WebRTC support.
+
+Option 1 — Browser (no install)
+Phone shows its address → laptop browser opens it → WebRTC → full screen.
+Low latency. Works on Windows, macOS, Linux and ChromeOS.
+
+Option 2 — Lantaw Desktop Receiver app
+A small cross-platform app (e.g. built with Tauri or Electron):
+- announces itself on the network (mDNS), so the phone finds it automatically
+- opens full-screen, can start with the computer
+- same build runs on Raspberry Pi (Linux ARM) and mini PCs
+- reuses the TypeScript browser receiver code
+
+Option 3 — Built-in Windows wireless display
+Windows 10/11 can receive Miracast through the optional "Wireless Display"
+feature (Settings → System → Projecting to this PC). Works only with phones that
+still support Miracast (for example Samsung Smart View). The app can mention
+this as an extra option.
+
+Laptop-specific features (the laptop is not only a TV replacement):
+- windowed mode as well as full screen; resizable, "always on top" option
+- picture-in-picture, so the phone screen floats over other work
+- screenshot button and screen recording of the phone (saved on the laptop)
+- portrait-friendly layout: no huge black bars when the phone is upright
+- later: control the phone from the laptop mouse/keyboard (needs Android
+  Accessibility permission; optional, clearly explained)
+- later: show two phones side by side
+
+Beginner flow on the laptop:
+1. Phone app → "Cast to a laptop or computer"
+2. Phone shows a short address and a 4-digit code
+3. Laptop browser: open the address (or the short website helper) → enter code
+4. Phone screen appears. With the Desktop Receiver app, the laptop appears in
+   the phone's list automatically and steps 2–3 are skipped.
+
+Uses:
+- show a phone on a laptop for demos, classes or recording
+- laptop connected to a TV by HDMI = laptop acts as the dongle
+- the same receiver works for tablets, monitors and projectors with a browser
+
+---
+
+8. Connection Methods
+
+The system should support multiple connection methods.
+
+A. QR Code
+
+Preferred simple method.
+
+TVs have no camera, so the QR code is always scanned by the PHONE:
+
+- Mode A (TV app): the TV shows the QR code; the phone scans it.
+- Mode B (TV browser): the phone shows its address and code; the user opens it
+  on the TV. A QR code on the phone is only useful for helping a second phone
+  or laptop join.
+
+The QR code contains the information necessary to establish the local connection.
+
+The QR code should not contain the actual video stream.
+
+It is only used for pairing/connection information.
+
+---
+
+B. PIN Code
+
+The TV displays:
+
+CODE: 4821
+
+The sender enters:
+
+Connect to TV
+
+Enter TV code:
+
+[ 4 8 2 1 ]
+
+[CONNECT]
+
+---
+
+C. Automatic Local Discovery
+
+When devices are connected to the same Wi-Fi network, attempt automatic discovery.
+
+Example:
+
+Available TVs
+
+📺 Living Room TV
+   Ready (Lantaw app)
+
+📺 Bedroom TV
+   Ready (Basic mode — DLNA)
+
+       [CONNECT]
+
+Technologies:
+
+- mDNS / DNS-SD for the Lantaw TV app
+- SSDP for DLNA renderers and DIAL-capable TVs
+- UDP broadcast where appropriate
+- WebSockets for the session itself
+
+---
+
+D. Manual IP Address
+
+Provide a fallback:
+
+TV Address:
+
+192.168.1.42:8765
+
+[CONNECT]
+
+This is useful when automatic discovery doesn't work.
+
+---
+
+9. Main Streaming Technology
+
+The preferred technology for Version 1 is:
+
+WebRTC
+
+Concept:
+
+Android
+   ↓
+MediaProjection
+   ↓
+Hardware H.264 Encoder
+   ↓
+WebRTC
+   ↓
+Local Wi-Fi
+   ↓
+TV Receiver
+   ↓
+Hardware/WebRTC Decoder
+   ↓
+Full Screen
+
+For laptop browser casting:
+
+Laptop Browser
+      ↓
+getDisplayMedia()
+      ↓
+WebRTC
+      ↓
+Local Wi-Fi
+      ↓
+TV Browser / TV App
+
+WebRTC is attractive because it is designed for real-time media and can provide relatively low latency.
+
+---
+
+10. Browser Compatibility System
+
+Not every old Smart TV browser will support modern technologies.
+
+Therefore, the receiver should perform a compatibility test when opened.
+
+Example:
+
+LANTAW
+
+Checking TV...
+
+✓ JavaScript
+✓ WebSocket
+✓ HTML5 Video
+✓ H.264
+✓ Media Source Extensions
+✓ WebRTC
+
+Compatibility:
+GOOD
+
+[START CASTING]
+
+If the TV is too old:
+
+⚠ Limited Compatibility
+
+WebRTC is not supported.
+
+Trying compatibility mode...
+
+Optional: with the user's permission, report the TV model and test results so
+the project can build a list of known-good and known-bad TVs.
+
+---
+
+11. Multiple Streaming Modes (fallback ladder)
+
+The receiver should eventually support several technologies, tried in order:
+
+Mode 1 — Low Latency
+
+WebRTC
+
+Best for:
+
+- screen mirroring
+- presentations
+- gaming
+- demonstrations
+- computer desktop
+- interactive applications
+
+Mode 2 — Compatibility Mode
+
+MSE / HTML5 video: fragmented MP4 (H.264) sent over a WebSocket and fed to
+the video element. For browsers that support modern video playback but not WebRTC.
+
+Mode 3 — Legacy Mode
+
+MJPEG / image-frame streaming.
+
+Simplest form: an <img> tag pointing at a multipart MJPEG URL on the phone.
+This works on almost any browser, even with very limited JavaScript.
+
+Higher bandwidth and latency, lower frame rate, but the widest browser coverage.
+
+Mode 4 — TV Player Mode (no browser needed)
+
+DLNA push of a live H.264 stream to the TV's built-in media player (section 6).
+
+Automatic quality fallback for weak TVs:
+
+1080p → 720p → 540p, and 30 fps → 15 fps, based on what the TV can decode.
+
+---
+
+12. Local Network First
+
+A major design principle:
+
+The video should stay local.
+
+        INTERNET
+           X
+           X
+        NOT NEEDED
+           X
+
+PHONE ──────── Wi-Fi ──────── TV
+
+The cloud should not carry the user's screen.
+
+Advantages:
+
+- lower server costs
+- better privacy
+- potentially lower latency
+- works without Internet access if devices are already connected to the same local network
+- scalable to many users because video isn't going through your servers
+
+Cloud services, if eventually needed, should preferably be limited to things such as:
+
+- optional analytics
+- application updates
+- documentation
+- optional remote assistance
+- optional short-address redirect (section 5)
+- optional signaling when local discovery is impossible
+
+---
+
+13. TV Platform Strategy
+
+The project should not assume every Smart TV can install an Android APK,
+or even has a web browser.
+
+┌──────────────────────────┬──────────────────────────────┬──────────────────────────────┐
+│ TV platform              │ First choice                 │ Fallback                     │
+├──────────────────────────┼──────────────────────────────┼──────────────────────────────┤
+│ Android TV / Google TV   │ Native Receiver APK          │ Browser Receiver             │
+│ Amazon Fire TV (Fire OS) │ Native Receiver APK          │ Silk browser                 │
+│ Amazon Fire TV (Vega OS) │ Browser Receiver             │ Vega OS store app (later)    │
+│ Samsung Tizen            │ Browser Receiver             │ DLNA; later Tizen store app  │
+│ LG webOS                 │ Browser Receiver             │ DLNA; later webOS store app  │
+│ Roku TV                  │ Built-in Screen Mirroring    │ DLNA; later Roku channel     │
+│ Hisense VIDAA            │ Browser Receiver             │ DLNA                         │
+│ Panasonic / Philips /    │ Browser Receiver             │ DLNA                         │
+│ Sony (non-Android) /     │                              │                              │
+│ Sharp / other older TVs  │                              │                              │
+│ Unknown Smart TVs        │ Browser Receiver             │ DLNA                         │
+├──────────────────────────┼──────────────────────────────┼──────────────────────────────┤
+│ Smart TV with NO usable  │ Built-in casting (DLNA /     │ External HDMI device         │
+│ browser and NO app       │ Miracast) if available       │                              │
+│ installation             │                              │                              │
+├──────────────────────────┼──────────────────────────────┼──────────────────────────────┤
+│ Non-Smart TV             │ External HDMI device         │ —                            │
+└──────────────────────────┴──────────────────────────────┴──────────────────────────────┘
+
+Notes:
+
+- Some smart TVs have no web browser at all (for example Roku TVs), and some
+  have a browser too old for WebRTC or that is hidden or locked.
+- Samsung and LG apps are web apps, so the Browser Receiver code can be reused
+  for native Tizen and webOS store apps. Normal users cannot sideload on these
+  platforms; developer mode is too technical (and on webOS it expires), so
+  native apps there require store submission and approval.
+- Roku channels cannot use WebRTC; a Roku channel would have multi-second latency.
+- When the TV has no usable browser, no app installation, and no built-in casting,
+  software alone cannot reach it. An external receiver is required, such as:
+  - Android TV / Google TV / Fire TV stick
+  - compatible streaming device
+  - Raspberry Pi or similar hardware
+  The external device connects to the TV through HDMI.
+
+---
+
+14. User Experience
+
+The entire experience should be designed around one button:
+
+"Connect to TV"
+
+Example Android interface:
+
+┌─────────────────────────────┐
+│           LANTAW            │
+│                             │
+│      Connect to a TV        │
+│                             │
+│  📺 Living Room TV          │
+│     Ready                   │
+│                             │
+│        [CONNECT]            │
+│                             │
+│      [SCAN QR CODE]         │
+│                             │
+│      [ENTER TV CODE]        │
+│                             │
+│   [USE MY TV'S BROWSER]     │
+│                             │
+│ [CAST TO A LAPTOP/COMPUTER] │
+└─────────────────────────────┘
+
+After connection:
+
+Connected to:
+
+📺 Living Room TV
+
+       [START MIRRORING]
+
+       [STOP]
+
+---
+
+15. Important Product Philosophy
+
+The user should not need to understand Chromecast, Miracast, AirPlay, DLNA, WebRTC, Tizen, webOS, etc.
+
+The application should hide the technical complexity.
+
+The user experience should simply be:
+
+«Connect phone/tablet/laptop → TV»
+
+The software determines the best available receiver method.
+
+---
+
+16. Automatic Receiver Selection
+
+Find TV
+   ↓
+Lantaw TV app found?
+   │
+   ├── YES → Native TV Receiver (WebRTC)
+   │
+   └── NO
+        ↓
+Can user open the TV browser?
+        │
+        ├── YES → run compatibility test
+        │          WebRTC → MSE → MJPEG
+        │
+        └── NO
+             ↓
+Does TV have DLNA / Miracast?
+             │
+             ├── YES → TV Player Mode / built-in mirroring
+             │
+             └── NO
+                  ↓
+         Recommend external HDMI device
+         (show setup guide, section 7A)
+
+---
+
+17. Security
+
+Because this is a local-network casting system, pairing must be secure.
+
+The receiver should require a pairing session/PIN/QR rather than allowing any device on the network to immediately take control.
+
+Important considerations:
+
+- random session IDs
+- short-lived pairing codes
+- connection authorization
+- encrypted WebRTC media where applicable
+- MSE, MJPEG and DLNA modes are not encrypted on the local network; tell the user
+- the phone's local web server should only serve streams to the paired session token
+- prevent unauthorized devices from taking over the TV
+- allow the TV user to disconnect the current sender
+
+Example:
+
+TV
+
+Connected Device:
+📱 John's Phone
+
+[DISCONNECT]
+
+---
+
+18. MVP — Version 1
+
+Do NOT build everything at once.
+
+The first prototype should focus on:
+
+Sender: Android only
+Receiver: Android TV APK (also tested on Fire TV)
+Connection: Same Wi-Fi + QR/PIN
+Streaming: WebRTC
+Video: H.264
+
+Features
+
+- screen capture
+- screen streaming
+- full-screen TV playback
+- connect
+- disconnect
+- pairing
+- basic error handling, written as plain-language fixes (section 22E)
+- first-run wizard and "remember my TV" (section 22B)
+- clear message about sound if audio is not in Version 1
+
+Once that works reliably:
+
+Version 1.1 — Browser Receiver for TVs AND laptops/PCs (same code)
+              (WebRTC + MSE + MJPEG fallback ladder, ES5 build)
+              → Android → laptop casting works from this version
+
+Version 1.2 — DLNA TV Player Mode (reaches TVs with no usable browser)
+
+Version 1.3 — Laptop Web Sender + laptop receiver extras (windowed, PiP,
+              screenshot/record)
+
+Version 1.4 — automatic TV discovery (mDNS + SSDP)
+
+Version 1.5 — Desktop Receiver app (Windows/macOS/Linux/Raspberry Pi)
+              + external device setup guides on the website
+
+Version 2.0 — Teacher Pack 1 (section 23): pen & laser pointer, whiteboard,
+              document camera, freeze, timer, hotspot mode
+
+Version 2.1 — Teacher Pack 2: present PDF/images with teacher view,
+              spotlight & zoom, save notes and share them to students by QR
+
+Version 2.2 — Teacher Pack 3: student phones join by browser — quick polls,
+              quizzes, approved student screen sharing, name picker
+
+Later
+
+- Samsung/Tizen store app (reuse browser receiver)
+- LG/webOS store app (reuse browser receiver)
+- Fire TV Vega OS app (web-based; Amazon Appstore)
+- multi-brand HTML5 TV app stores (research: Vewd, Foxxum, Zeasn/Whale OS, VIDAA store)
+- Roku channel (if demand)
+- ready-made Raspberry Pi SD card image
+- use Chromecast / AirPlay / Miracast automatically when a TV already has them
+- known-good TV list from compatibility reports
+- audio casting
+- better latency controls
+- quality/resolution controls
+- hardware decoder optimization
+
+---
+
+19. Final Product Vision
+
+The long-term goal is:
+
+«A universal local-network casting system that can send an Android phone, Android tablet, or laptop screen to almost any Smart TV — through your receiver app, your receiver webpage, the TV's own built-in media player, or a cheap HDMI stick.»
+
+The key selling point is:
+
+"Your TV doesn't need Chromecast."
+
+It can use:
+
+Your Receiver App OR Your TV's Browser OR Your TV's Built-in Player.
+
+And the most important technical principle is:
+
+Phone/Tablet/Laptop → Local Wi-Fi → TV
+
+rather than:
+
+Phone → Internet → Cloud Server → TV
+
+This keeps the system inexpensive, private, and potentially very scalable.
+
+---
+
+20. Coverage Checklist — Every Way to Reach a Screen
+
+Software on the TV itself
+[ ] Receiver APK — Android TV, Google TV, Fire OS, Android-based TVs and projectors
+[ ] Browser receiver — WebRTC → MSE → MJPEG fallback ladder, ES5 build
+[ ] DLNA / UPnP push to the TV's built-in player (no browser, no install)
+[ ] Built-in Miracast / Screen Mirroring guidance (Samsung, LG, Sony, Roku TVs)
+[ ] Use Chromecast / AirPlay automatically if the TV already has them
+[ ] DIAL to auto-launch the Lantaw app on TVs that have it installed
+[ ] Store apps: Tizen, webOS, Fire TV Vega OS, Roku, VIDAA, other HTML5 TV stores
+
+External hardware (HDMI)
+[ ] Google TV / Android TV stick or box
+[ ] Fire TV with Fire OS
+[ ] Raspberry Pi (Desktop Receiver / SD card image)
+[ ] Old Android phone or tablet with video output
+[ ] Old laptop or mini PC
+[ ] HDMI-to-AV converter for TVs without HDMI
+
+Other screens
+[ ] Laptop / desktop (browser or Desktop Receiver)
+[ ] Tablet (receiver APK or browser)
+[ ] Projectors and monitors with Android or a browser
+
+Learning which TVs work
+[ ] "Test my TV" page on the website
+[ ] Optional, opt-in compatibility reports → public list of known-good TVs
+
+---
+
+21. Hosting, Distribution and Licensing
+
+Website: GitHub Pages
+- Use it for: project website, docs, setup guides, "Test my TV" page,
+  laptop web sender, "enter your phone's address" helper page.
+- The TV browser receiver should be served by the phone over plain HTTP,
+  not from GitHub Pages: an HTTPS page cannot connect to http:// or ws:// local
+  addresses, and many old TV browsers cannot open modern HTTPS sites.
+- The laptop web sender must be on HTTPS (getDisplayMedia needs a secure page),
+  so it needs a small signaling relay or a manual QR/copy-paste pairing step to
+  reach local receivers. Video still flows locally.
+- Newer Chrome versions may ask the user for permission before a public website
+  can talk to devices on the local network.
+
+APK downloads: GitHub Releases (built by GitHub Actions).
+
+Android developer verification (important for sideloaded APKs):
+- Google now requires apps installed on certified Android devices to be
+  registered by a verified developer. This started on 30 September 2026 in
+  Brazil, Indonesia, Singapore and Thailand and expands globally from 2027.
+- It is expected to reach Android TV / Google TV devices too.
+- Action: verify the developer identity and register the Lantaw package
+  names in the Android Developer Console, even for GitHub Release APKs.
+- Fire OS devices and uncertified boxes are likely unaffected.
+
+License: MIT
+- WebRTC (BSD) is compatible.
+- Check every dependency; avoid GPL libraries. Check DLNA/UPnP library licenses
+  (for example Cling is LGPL/CDDL). Use FFmpeg only if its LGPL terms are understood.
+- Check that the name "Lantaw" is not already taken (GitHub, Play Store,
+  trademarks) before publishing.
+
+---
+
+22. Beginner-Friendly Design
+
+Goal: someone who has never heard of casting can get their phone on the TV
+in under 2 minutes, without help.
+
+A. No technical words on screen
+
+Never show: WebRTC, DLNA, MSE, MJPEG, mDNS, IP, port, codec, Tizen, webOS.
+
+Instead:
+- Connection modes are named by what they do:
+  "Best (smooth)"  /  "Compatible"  /  "Basic (slight delay)"
+- "TV address" instead of "IP address and port"
+- The app picks the mode automatically; the name is only shown as a small label.
+- All technical options live under one "Advanced" screen, closed by default.
+
+B. First-run setup wizard
+
+Step 1  "Let's find your TV"  → automatic scan (Lantaw app + DLNA TVs)
+Step 2  If found: [CONNECT]. Done.
+Step 3  If not found: "What TV do you have?"
+        → big buttons with brand logos/pictures:
+          Samsung | LG | Sony | TCL | Hisense | Xiaomi | Fire TV | Other | Not a smart TV
+Step 4  Show the steps for THAT brand only, with pictures of the real TV screens
+        and remote buttons (e.g. "Press HOME, open Internet").
+Step 5  Remember the TV → next time it is one tap: "Connect to Living Room TV".
+
+C. Make the TV browser method easy
+
+Typing on a TV remote is the hardest part for beginners, so:
+- Show the TV address in very large text on the phone, numbers only where possible.
+- Offer the short website helper: open a short address on the TV, type a
+  4-digit code (numbers are easy with a remote).
+- Explain how to bookmark the page on the TV so it is typed only once.
+- The receiver page itself has big text and works with arrow keys + OK only.
+
+D. Explain permissions before they appear
+
+- Before Android's screen-capture prompt, show a picture of the prompt and say
+  what to tap ("Entire screen" vs "A single app").
+- Explain in one sentence why the app needs local network or notification access.
+
+E. Errors that tell you what to do
+
+Detect common problems and show the fix, not the error:
+- Phone and TV on different Wi-Fi / guest network
+  → "Your phone and TV are on different Wi-Fi networks. Connect both to <name>."
+- Router blocks devices from talking to each other (client isolation)
+  → "Your Wi-Fi doesn't allow devices to connect. Try your main network, or
+     turn on your phone's hotspot and connect the TV to it."
+- TV browser too old → "Your TV's browser is too old. Here are 2 other ways."
+- Weak Wi-Fi / stuttering → app lowers quality automatically and says so briefly.
+- Connection dropped → automatic reconnect, then a clear [TRY AGAIN] button.
+
+F. Built-in help
+
+- "It's not working" button on every screen → short question-based troubleshooter.
+- Short video/GIF guides per TV brand on the website.
+- "Which device should I buy?" page with ONE simple recommendation per budget,
+  for TVs that need an external device.
+- "Test my TV" page ends with a plain answer: "Your TV works! Do this next."
+
+G. Clear status at all times
+
+Phone and TV both show simple states:
+  Searching… → Found TV → Connecting… → Casting ● → Stopped
+A persistent notification on the phone with a big [STOP] button.
+
+H. Sound
+
+Beginners expect sound on the TV. If Version 1 has no audio, say so clearly
+("Sound plays on your phone for now"). Plan audio early: Android 10+ can capture
+app audio (some apps block it), so explain that when a specific app is silent.
+
+I. Accessibility and language
+
+- Large buttons, high contrast, readable from the couch on the TV side.
+- Works with TalkBack (Android) and keyboard/remote navigation.
+- Simple English, translatable text; add more languages through community help.
+
+J. Beginner-friendly for contributors (open source)
+
+- One-command setup for each part (sender, receiver, website).
+- README with a 5-minute "run it yourself" guide and an architecture picture.
+- "good first issue" labels, issue templates, and a TV compatibility report form
+  so non-programmers can contribute test results.
+
+---
+
+23. Lantaw for Teachers (classroom tools)
+
+Why: many classrooms have a TV (often an older smart TV) but no projector,
+no document camera and no reliable internet. A teacher usually has an Android
+phone. Lantaw can turn that phone + TV into a full classroom display system,
+offline, for free. This is Lantaw's strongest point of difference.
+
+Design rules for classroom features:
+- Works fully offline (school Wi-Fi or the teacher's phone hotspot).
+- Everything big and readable from the back row.
+- Usable with one hand while walking around the room.
+- No student accounts and no student data leaves the room. Class lists,
+  answers and notes stay on the teacher's phone (keep in line with the
+  Data Privacy Act; collect nothing by default).
+- Overlays (pen, timer, polls) are drawn by the receiver as sharp graphics,
+  sent as small data messages, not baked into the video. They work on the TV app,
+  browser receiver and laptop receiver (not in DLNA Basic mode).
+
+TEACHER PACK 1 — the essentials (Version 2.0)
+
+1. Pen, highlighter and laser pointer
+   - Draw on top of whatever is being cast, from the phone screen.
+   - Laser pointer: finger on phone = glowing dot on TV.
+   - Colors, undo, clear-all, eraser.
+
+2. Whiteboard mode
+   - Blank, grid, lined (for handwriting) or graph-paper boards on the TV.
+   - Multiple pages; swipe between them.
+   - No screen capture needed, so it is smooth even on old phones.
+
+3. Document camera ("visualizer") mode
+   - Use the phone's back camera to show a book, worksheet, student work,
+     science experiment or object on the TV.
+   - Freeze frame, zoom, rotate, flashlight toggle, draw on top.
+   - Replaces an expensive document camera with a phone and a stand.
+
+4. Freeze / privacy pause (teacher version)
+   - Freeze the TV picture while the teacher checks something on the phone.
+   - "Eyes on me" screen: blank the TV with a calm message.
+
+5. Classroom timer
+   - Countdown / stopwatch shown on the TV over any content.
+   - Big, color changes near the end, optional sound.
+
+6. Hotspot mode by default in teacher setup
+   - First-run question: "Is there Wi-Fi in your classroom?"
+     If no → guide the teacher to use the phone hotspot.
+
+TEACHER PACK 2 — presenting and sharing (Version 2.1)
+
+7. Present files with a teacher view
+   - Open a PDF or images (and slides exported to PDF) in Lantaw.
+   - TV shows the page in full quality (not mirrored), phone shows
+     next page, page number and notes.
+   - Phone acts as a slide clicker.
+   - Also: phone as clicker/remote when a laptop is presenting.
+
+8. Spotlight, screen shade and zoom
+   - Spotlight: darken everything except a circle the teacher moves.
+   - Screen shade: reveal the page step by step from top to bottom.
+   - Magnifier: enlarge one area for the back row.
+
+9. Save and share notes
+   - Save whiteboard pages and annotated slides as images/PDF on the phone.
+   - TV shows a QR code; students scan it and download the notes directly
+     from the teacher's phone over local Wi-Fi/hotspot. No internet, no apps.
+
+TEACHER PACK 3 — student participation (Version 2.2)
+
+10. Student phones join through their browser
+    - TV shows a QR code / short address + class code.
+    - Students need no app and no account; they type a name or nickname.
+
+11. Quick polls and quizzes
+    - Teacher asks A/B/C/D, True/False or a number question.
+    - Students answer on their phones; the TV shows a live bar chart.
+    - Option to hide results until the teacher reveals them.
+    - Quiz sets can be prepared ahead and reused; results stay on the phone.
+
+12. Student screen sharing with approval
+    - A student asks to show their screen; the teacher taps Allow on the phone.
+    - Teacher can take the TV back at any time.
+
+13. Random name picker and group maker
+    - Uses names of students who joined, or a class list typed on the phone.
+    - Shows the pick on the TV with a short animation.
+
+LATER (ideas to test with teachers)
+- Split screen: document camera + slide side by side
+- Lesson playlist: prepare slides, videos, timer and poll in order beforehand
+- Record a lesson (screen + voice) to the phone for absent students
+- Student whiteboards: students draw an answer on their phone, teacher shows
+  selected ones on the TV
+- Translations: Filipino, Hiligaynon, Cebuano and more
+
+Validation plan
+- Before building Pack 2 and 3, test Pack 1 with 3–5 real teachers in real
+  classrooms (including one with no Wi-Fi) and watch where they get stuck.
