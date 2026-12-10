@@ -303,7 +303,7 @@ class CastService : Service() {
         }
         @Suppress("DEPRECATION")
         val notification = builder
-            .setSmallIcon(R.drawable.icon)
+            .setSmallIcon(R.drawable.ic_notification)
             .setContentTitle(getString(R.string.app_name))
             .setContentText(getString(R.string.notification_text))
             .setContentIntent(open)

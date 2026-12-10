@@ -1,8 +1,6 @@
 <div align="center">
 
-<img src="docs/img/logo.svg" alt="Lantaw logo" width="96">
-
-# Lantaw
+<img src="docs/img/logo.png" alt="Lantaw" width="320">
 
 **Cast your Android phone to any TV, over your own Wi-Fi.**<br>
 No Chromecast. No account. No internet needed.

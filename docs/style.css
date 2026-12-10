@@ -24,6 +24,7 @@ h3 { margin: 12px 0 4px; font-size: 21px; }
 
 .hero { text-align: center; padding: 36px 0 8px; }
 .hero h1 { font-size: 54px; }
+.brand { width: 300px; max-width: 80%; }
 .hero .lead { max-width: 620px; margin: 0 auto 20px; }
 .badge { display: inline-block; border: 1px solid #FFB300; color: #FFB300; border-radius: 20px; padding: 2px 16px; font-size: 15px; }
 
