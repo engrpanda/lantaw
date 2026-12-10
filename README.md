@@ -10,7 +10,7 @@ No Chromecast. No account. No internet needed.
 By [**engrpanda**](https://engrpanda.github.io/)
 
 [![License: MIT](https://img.shields.io/badge/license-MIT-FFB300.svg)](LICENSE)
-![Version](https://img.shields.io/badge/version-1.2.0-0D2B45.svg)
+![Version](https://img.shields.io/badge/version-1.3.0-0D2B45.svg)
 ![Platform](https://img.shields.io/badge/sender-Android%207%2B-3DDC84.svg)
 ![Kotlin](https://img.shields.io/badge/Kotlin-2.0-7F52FF.svg)
 
@@ -36,6 +36,8 @@ your phone to your TV. It never passes through a server on the internet.
 - 📺 **Works with a TV browser.** Samsung, LG, laptops: nothing to install on the screen.
 - 🎞️ **Works with TVs that have neither.** Uses the TV's built-in video player (DLNA), with a few seconds' delay.
 - ⚡ **TV app for Android TV.** Also Google TV and Fire TV (Fire OS).
+- 💻 **Cast from a laptop too.** A single web page, nothing to install, to the TV app.
+- 📸 **Laptop tools.** When a computer is receiving: floating window, photos and recording.
 - 🔢 **Simple pairing.** A 4-digit code, or a QR code with the TV app.
 - 🔁 **One tap next time.** The TV app remembers your phone.
 - 📡 **Fully local.** Works on a home router or a phone hotspot with no internet.
@@ -76,6 +78,20 @@ The TV runs a few seconds behind, so this suits photos, slides and videos rather
 than games.
 
 Both devices must be on the same Wi-Fi.
+
+### Cast from a laptop
+
+Needs the **Lantaw TV** app on the TV, and Chrome or Edge on the laptop.
+
+1. Download [Lantaw for laptop](https://engrpanda.github.io/lantaw/laptop.html) and open the file.
+2. Type the TV address and code shown on the TV.
+3. Choose what to share. Next time no code is needed.
+
+### Receive on a laptop
+
+Follow Option A and open the address on the laptop. Move the mouse over the
+picture for **Full screen**, **Floating window**, **Take photo** and **Record**.
+Photos and recordings are saved on the laptop.
 
 ## Browser modes
 
@@ -137,6 +153,7 @@ adb install -r receiver/build/outputs/apk/debug/receiver-debug.apk  # TV
 | `sender/src/main/assets/web/` | Browser receiver page (ES5, no build step). |
 | `receiver/` | TV app: pairing screen and playback. |
 | `docs/` | Project website (GitHub Pages). |
+| `docs/laptop.html` | Laptop sender, a self-contained page. |
 
 ## Security
 
@@ -159,7 +176,7 @@ adb install -r receiver/build/outputs/apk/debug/receiver-debug.apk  # TV
 | 1.0 | Android phone to Android TV app | ✅ Done |
 | 1.1 | Browser receiver for smart TVs and computers | ✅ Done |
 | 1.2 | TV's built-in player (DLNA) | ✅ Done |
-| 1.3 | Cast from a laptop | Planned |
+| 1.3 | Cast from a laptop, laptop receiver tools | ✅ Done |
 | 1.4 | Better device discovery | Planned |
 | 1.5 | Desktop receiver app | Planned |
 | 2.x | Classroom tools | Planned |

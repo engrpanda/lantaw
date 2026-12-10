@@ -4,10 +4,13 @@ import android.content.Context
 import android.content.Intent
 import android.hardware.display.DisplayManager
 import android.media.projection.MediaProjection
+import android.os.Handler
+import android.os.Looper
 import android.util.DisplayMetrics
 import android.util.Log
 import android.view.Display
 import app.lantaw.core.Message
+import org.webrtc.CapturerObserver
 import org.webrtc.DataChannel
 import org.webrtc.DefaultVideoEncoderFactory
 import org.webrtc.EglBase
@@ -23,6 +26,7 @@ import org.webrtc.ScreenCapturerAndroid
 import org.webrtc.SdpObserver
 import org.webrtc.SessionDescription
 import org.webrtc.SurfaceTextureHelper
+import org.webrtc.VideoFrame
 import org.webrtc.VideoSink
 import org.webrtc.VideoTrack
 import kotlin.math.max
@@ -48,6 +52,19 @@ class ScreenStream(
     private val pendingCandidates = mutableListOf<IceCandidate>()
     private var remoteSet = false
 
+    private val main = Handler(Looper.getMainLooper())
+
+    /**
+     * A still screen produces no frames, so a viewer that has just connected (or lost
+     * a packet) would stay blank. While connected, keep sending the current picture.
+     */
+    private val keepSending = object : Runnable {
+        override fun run() {
+            refresh()
+            main.postDelayed(this, STILL_FRAME_MS)
+        }
+    }
+
     /** Width and height of the captured picture. */
     var size: Pair<Int, Int>
         private set
@@ -69,7 +86,7 @@ class ScreenStream(
         })
         textureHelper = SurfaceTextureHelper.create("LantawCapture", egl.eglBaseContext)
         val source = factory.createVideoSource(true)
-        capturer.initialize(textureHelper, context.applicationContext, source.capturerObserver)
+        capturer.initialize(textureHelper, context.applicationContext, restamped(source.capturerObserver))
         size = captureSize()
         capturer.startCapture(size.first, size.second, FPS)
         track = factory.createVideoTrack("screen", source)
@@ -83,6 +100,7 @@ class ScreenStream(
         }
         val pc = checkNotNull(factory.createPeerConnection(config, observer(send, onConnection)))
         connection = pc
+        main.postDelayed(keepSending, STILL_FRAME_MS)
 
         val transceiver = pc.addTransceiver(
             track,
@@ -141,6 +159,7 @@ class ScreenStream(
     fun refresh() = textureHelper.forceFrame()
 
     fun disconnect() {
+        main.removeCallbacks(keepSending)
         connection?.dispose()
         connection = null
         remoteSet = false
@@ -155,6 +174,16 @@ class ScreenStream(
         textureHelper.dispose()
         factory.dispose()
         egl.release()
+    }
+
+    /**
+     * A repeated picture keeps its original capture time, and WebRTC throws away
+     * frames whose time does not move forward. So stamp each one as it arrives.
+     */
+    private fun restamped(target: CapturerObserver) = object : CapturerObserver by target {
+        override fun onFrameCaptured(frame: VideoFrame) {
+            target.onFrameCaptured(VideoFrame(frame.buffer, frame.rotation, System.nanoTime()))
+        }
     }
 
     /** The screen's shape, scaled so the long side is at most 1920 pixels. */
@@ -214,6 +243,7 @@ class ScreenStream(
     private companion object {
         const val TAG = "Lantaw"
         const val FPS = 30
+        const val STILL_FRAME_MS = 500L
         const val MAX_SIDE = 1920
         const val MAX_BITRATE = 8_000_000
     }

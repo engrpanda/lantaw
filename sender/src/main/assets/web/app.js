@@ -274,6 +274,7 @@
   }
 
   function cleanUp() {
+    stopRecording();
     clearTimeout(startTimer);
     playing = false;
     if (socket) {
@@ -314,6 +315,101 @@
       fullScreen();
     }
   };
+
+  /* ---- tools for laptops: they need a mouse, so TVs rarely see them ---- */
+
+  var tools = document.getElementById('tools');
+  var recordButton = document.getElementById('record');
+  var recorder = null;
+  var hideTimer = null;
+
+  function offer(id, supported, action) {
+    var button = document.getElementById(id);
+    if (!supported) { return; }
+    button.style.display = 'inline-block';
+    button.onclick = function (event) {
+      event.stopPropagation(); /* a click elsewhere means full screen */
+      action();
+    };
+  }
+
+  var page = document.getElementById('viewer');
+  offer('full', !!(page.requestFullscreen || page.webkitRequestFullscreen ||
+    page.mozRequestFullScreen || page.msRequestFullscreen), fullScreen);
+  offer('float', !!(document.pictureInPictureEnabled && video.requestPictureInPicture), floatWindow);
+  offer('photo', 'download' in document.createElement('a') && !!document.createElement('canvas').getContext, takePhoto);
+  offer('record', !!(window.MediaRecorder && (video.captureStream || video.mozCaptureStream)), toggleRecording);
+
+  document.getElementById('viewer').onmousemove = function () {
+    tools.style.display = 'block';
+    clearTimeout(hideTimer);
+    hideTimer = setTimeout(function () {
+      /* Stay visible while recording, so it can be stopped. */
+      if (!recorder) { tools.style.display = 'none'; }
+    }, 3000);
+  };
+
+  function floatWindow() {
+    var result = document.pictureInPictureElement ?
+      document.exitPictureInPicture() : video.requestPictureInPicture();
+    if (result && result['catch']) { result['catch'](ignore); }
+  }
+
+  function takePhoto() {
+    if (!video.videoWidth) { return; }
+    var canvas = document.createElement('canvas');
+    canvas.width = video.videoWidth;
+    canvas.height = video.videoHeight;
+    canvas.getContext('2d').drawImage(video, 0, 0);
+    download(canvas.toDataURL('image/png'), 'png');
+  }
+
+  function toggleRecording() {
+    if (recorder) {
+      stopRecording();
+      return;
+    }
+    var chunks = [];
+    var next;
+    try {
+      next = new window.MediaRecorder(video.captureStream ? video.captureStream() : video.mozCaptureStream());
+      next.ondataavailable = function (event) {
+        if (event.data && event.data.size) { chunks.push(event.data); }
+      };
+      next.onstop = function () {
+        if (recorder === next) { stopRecording(); }
+        if (chunks.length) {
+          var type = chunks[0].type || 'video/webm';
+          var url = window.URL.createObjectURL(new window.Blob(chunks, { type: type }));
+          download(url, type.indexOf('mp4') >= 0 ? 'mp4' : 'webm');
+        }
+      };
+      next.start(1000);
+    } catch (e) {
+      recordButton.style.display = 'none';
+      return;
+    }
+    recorder = next;
+    recordButton.innerHTML = 'Stop recording';
+  }
+
+  /* Saves what was recorded so far, also when the connection ends. */
+  function stopRecording() {
+    var current = recorder;
+    if (!current) { return; }
+    recorder = null;
+    recordButton.innerHTML = 'Record';
+    if (current.state !== 'inactive') { current.stop(); }
+  }
+
+  function download(url, extension) {
+    var link = document.createElement('a');
+    link.href = url;
+    link.download = 'lantaw-' + new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-') + '.' + extension;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+  }
 
   function ignore() {}
 

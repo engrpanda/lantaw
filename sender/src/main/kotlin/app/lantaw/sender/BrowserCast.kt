@@ -10,7 +10,6 @@ import app.lantaw.core.SecretStore
 import app.lantaw.core.ViewMode
 import app.lantaw.core.WebHost
 import app.lantaw.core.localIpAddress
-import org.webrtc.PeerConnection
 import java.io.IOException
 
 /**
@@ -86,12 +85,8 @@ class BrowserCast(
         Log.i(TAG, "Browser viewer: $next")
         try {
             when (next) {
-                ViewMode.SMOOTH -> stream.connect(
-                    send = { host.send(it) },
-                    onConnection = { state ->
-                        if (state == PeerConnection.PeerConnectionState.CONNECTED) refreshSoon()
-                    },
-                )
+                // The browser reports success or gives up by itself.
+                ViewMode.SMOOTH -> stream.connect(send = { host.send(it) }, onConnection = {})
                 ViewMode.COMPATIBLE -> video = H264Streamer(stream, host)
                 ViewMode.BASIC -> pictures = PictureStreamer(stream, host)
             }

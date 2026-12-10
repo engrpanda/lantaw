@@ -16,7 +16,9 @@
   #message { color: #FFB300; min-height: 1.2em; }
   #viewer { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: #000; }
   video { width: 100%; height: 100%; object-fit: contain; background: #000; }
-  #label { position: absolute; left: 0; right: 0; bottom: 16px; font-size: 20px; text-shadow: 0 0 6px #000; }
+  #label { position: absolute; left: 0; right: 0; bottom: 76px; font-size: 20px; text-shadow: 0 0 6px #000; }
+  #tools { display: none; position: absolute; left: 0; right: 0; bottom: 16px; }
+  #tools button { display: none; font-size: 18px; padding: 8px 18px; margin: 0 4px; border-width: 2px; }
 </style>
 </head>
 <body>
@@ -35,6 +37,13 @@
 <div id="viewer">
   <video id="video" autoplay muted playsinline></video>
   <div id="label"></div>
+  <!-- Shown when the mouse moves. Each button appears only if this browser can do it. -->
+  <div id="tools">
+    <button id="full" type="button">Full screen</button>
+    <button id="float" type="button">Floating window</button>
+    <button id="photo" type="button">Take photo</button>
+    <button id="record" type="button">Record</button>
+  </div>
 </div>
 <script>var LANTAW_WS_PORT = {{WS_PORT}};</script>
 <script src="/app.js"></script>

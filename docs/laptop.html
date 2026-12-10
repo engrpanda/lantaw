@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="author" content="engrpanda">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lantaw for laptops: show your screen on your TV</title>
+<!-- Everything is in this one file, because it is meant to be saved and opened from the computer. -->
+<style>
+  body { margin: 0; background: #0D2B45; color: #fff; font-family: -apple-system, "Segoe UI", Roboto, Arial, sans-serif; font-size: 18px; line-height: 1.6; text-align: center; }
+  .page { max-width: 560px; margin: 0 auto; padding: 32px 20px; }
+  h1 { letter-spacing: 8px; margin: 0; }
+  a { color: #FFB300; }
+  .lead { color: #B8C7D6; margin-top: 4px; }
+  label { display: block; margin: 18px 0 6px; }
+  input { font-size: 26px; padding: 8px; width: 100%; max-width: 320px; box-sizing: border-box; text-align: center; border: 3px solid #fff; border-radius: 8px; }
+  .button { display: inline-block; margin: 22px 8px 0; padding: 13px 28px; background: #FFB300; color: #0D2B45; border: 2px solid #FFB300; border-radius: 8px; font-size: 20px; font-weight: bold; text-decoration: none; cursor: pointer; }
+  .button:focus, input:focus { outline: 4px solid #fff; }
+  .steps { text-align: left; }
+  .small { font-size: 15px; color: #B8C7D6; }
+  #message { color: #FFB300; min-height: 1.6em; }
+  video { width: 100%; margin-top: 16px; border: 1px solid #1D4A70; border-radius: 8px; background: #000; }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<div class="page">
+  <h1>LANTAW</h1>
+  <p class="lead">Show this computer's screen on your TV</p>
+
+  <!-- Shown on the website: browsers do not let an https page reach a TV on your network. -->
+  <div id="download" hidden>
+    <p><a class="button" href="laptop.html" download="Lantaw-Laptop.html">Download Lantaw for laptop</a></p>
+    <ol class="steps">
+      <li>Download the file above.</li>
+      <li>Double-click it. It opens in your web browser (use Chrome or Edge).</li>
+      <li>Open <b>Lantaw TV</b> on your TV, and type what it shows.</li>
+    </ol>
+    <p class="small">Nothing is installed. <a href="index.html">Back to the Lantaw website</a></p>
+  </div>
+
+  <form id="form" hidden>
+    <label for="address">TV address (shown on the TV)</label>
+    <input id="address" type="text" placeholder="192.168.1.42" autocomplete="off">
+    <div id="codeRow">
+      <label for="code">4-digit code on the TV</label>
+      <input id="code" type="text" inputmode="numeric" maxlength="4" autocomplete="off">
+    </div>
+    <div><button class="button" type="submit">Share my screen</button></div>
+    <p class="small">Your browser will ask what to share. Sound stays on this computer.</p>
+  </form>
+
+  <div id="session" hidden>
+    <p id="status"></p>
+    <button class="button" id="stop" type="button">Stop</button>
+    <video id="preview" autoplay muted playsinline></video>
+  </div>
+
+  <p id="message" role="status"></p>
+  <p class="small">The picture goes straight to your TV over your own Wi-Fi.<br>
+    Made by <a href="https://engrpanda.github.io/">engrpanda</a></p>
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  var PORT = 8765;
+  var VERSION = 1;
+  var CONNECT_TIMEOUT_MS = 20000;
+
+  var $ = function (id) { return document.getElementById(id); };
+
+  if (location.protocol === 'https:') {
+    $('download').hidden = false;
+    return;
+  }
+  $('form').hidden = false;
+
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getDisplayMedia || !window.RTCPeerConnection) {
+    say('This browser cannot share the screen. Open this file in Chrome or Edge.');
+  }
+
+  var socket = null;
+  var peer = null;
+  var screenStream = null;
+  var timer = null;
+
+  function load(key) {
+    try { return localStorage.getItem(key) || ''; } catch (e) { return ''; }
+  }
+  function save(key, value) {
+    try { localStorage.setItem(key, value); } catch (e) { /* private window */ }
+  }
+
+  function randomId() {
+    var bytes = crypto.getRandomValues(new Uint8Array(16));
+    return hex(bytes);
+  }
+  function hex(bytes) {
+    return Array.prototype.map.call(bytes, function (b) { return ('0' + b.toString(16)).slice(-2); }).join('');
+  }
+
+  var deviceId = load('lantawDevice') || randomId();
+  save('lantawDevice', deviceId);
+
+  /* The TV remembers this computer, so the code is only needed the first time. */
+  function secretFor(address) { return load('lantawSecret:' + address); }
+
+  var addressBox = $('address');
+  addressBox.value = load('lantawTv');
+  function showCodeRow() { $('codeRow').hidden = !!secretFor(clean(addressBox.value)); }
+  addressBox.oninput = showCodeRow;
+  showCodeRow();
+
+  function clean(text) {
+    return text.replace(/\s/g, '').replace(/^wss?:\/\/|^https?:\/\//i, '').replace(/\/$/, '');
+  }
+
+  function say(text) { $('message').textContent = text; }
+
+  /** Proves we know the saved secret without sending it. */
+  function proof(secret, nonce) {
+    var encoder = new TextEncoder();
+    return crypto.subtle.importKey('raw', encoder.encode(secret), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign'])
+      .then(function (key) { return crypto.subtle.sign('HMAC', key, encoder.encode(nonce)); })
+      .then(function (signature) { return hex(new Uint8Array(signature)); });
+  }
+
+  $('form').onsubmit = function (event) {
+    event.preventDefault();
+    var address = clean(addressBox.value);
+    var code = $('code').value.replace(/\D/g, '');
+    if (!/^[a-z0-9.\-]+(:\d{1,5})?$/i.test(address)) {
+      say('Type the TV address exactly as the TV shows it.');
+      return;
+    }
+    var secret = secretFor(address);
+    if (!secret && code.length !== 4) {
+      say('Type the 4 numbers shown on your TV.');
+      return;
+    }
+    say('');
+    /* Must be asked for straight from the button press. */
+    navigator.mediaDevices.getDisplayMedia({ video: { frameRate: 30 }, audio: false }).then(function (stream) {
+      screenStream = stream;
+      stream.getVideoTracks()[0].onended = function () { stop('You stopped sharing.'); };
+      connect(address, secret, code);
+    }, function () {
+      say('Lantaw needs your OK to share the screen.');
+    });
+  };
+
+  function connect(address, secret, code) {
+    $('form').hidden = true;
+    $('session').hidden = false;
+    $('preview').srcObject = screenStream;
+    $('status').textContent = 'Connecting to your TV...';
+
+    var tvName = 'your TV';
+    var paired = false;
+    var ws;
+    try {
+      ws = new WebSocket('ws://' + (address.indexOf(':') < 0 ? address + ':' + PORT : address));
+    } catch (e) {
+      stop('Type the TV address exactly as the TV shows it.');
+      return;
+    }
+    socket = ws;
+    timer = setTimeout(function () {
+      stop(paired ? 'Your Wi-Fi isn\'t letting the picture through. Try your main network, not a guest one.' : unreachable());
+    }, CONNECT_TIMEOUT_MS);
+
+    ws.onmessage = function (event) {
+      if (socket !== ws) { return; }
+      var data = JSON.parse(event.data);
+      if (data.type === 'challenge') {
+        if (data.version !== VERSION) {
+          stop('Your TV has a different version of Lantaw. Update it.');
+          return;
+        }
+        tvName = data.tvName;
+        var hello = { type: 'hello', deviceId: deviceId, deviceName: 'Laptop' };
+        (secret ? proof(secret, data.nonce) : Promise.resolve(code)).then(function (value) {
+          hello.method = secret ? 'remembered' : 'pin';
+          hello.proof = value;
+          if (socket === ws) { ws.send(JSON.stringify(hello)); }
+        });
+      } else if (data.type === 'welcome') {
+        paired = true;
+        if (data.secret) { save('lantawSecret:' + address, data.secret); }
+        save('lantawTv', address);
+        offer(ws, tvName);
+      } else if (data.type === 'rejected') {
+        if (data.reason === 'not_remembered') { save('lantawSecret:' + address, ''); }
+        stop(data.reason === 'busy' ? 'Someone else is using this TV.' :
+          data.reason === 'locked' ? 'Too many tries. Wait half a minute, then use the new code.' :
+          data.reason === 'not_remembered' ? 'Your TV forgot this computer. Type the code on the TV.' :
+          'That code did not match. Check your TV and try again.');
+      } else if (data.type === 'answer' && peer) {
+        peer.setRemoteDescription({ type: 'answer', sdp: data.sdp }).catch(function () {
+          stop('Your TV could not play the picture.');
+        });
+      } else if (data.type === 'ice' && peer) {
+        peer.addIceCandidate({ sdpMid: data.sdpMid, sdpMLineIndex: data.sdpMLineIndex, candidate: data.candidate })
+          .catch(function () {});
+      } else if (data.type === 'bye') {
+        stop('Disconnected from the TV.');
+      }
+    };
+    ws.onclose = function () {
+      if (socket !== ws) { return; }
+      stop(paired ? 'Connection to the TV was lost.' : unreachable());
+    };
+  }
+
+  function unreachable() {
+    return 'Couldn\'t reach your TV. Check that Lantaw TV is open and both are on the same Wi-Fi.';
+  }
+
+  function offer(ws, tvName) {
+    /* No servers in between: everything stays on the local network. */
+    var pc = new RTCPeerConnection({ iceServers: [] });
+    peer = pc;
+    screenStream.getTracks().forEach(function (track) { pc.addTrack(track, screenStream); });
+    pc.onicecandidate = function (event) {
+      var c = event.candidate;
+      if (c && peer === pc) {
+        ws.send(JSON.stringify({ type: 'ice', sdpMid: c.sdpMid, sdpMLineIndex: c.sdpMLineIndex, candidate: c.candidate }));
+      }
+    };
+    pc.onconnectionstatechange = function () {
+      if (peer !== pc) { return; }
+      if (pc.connectionState === 'connected') {
+        clearTimeout(timer);
+        $('status').textContent = 'Showing on ' + tvName + ' ●';
+      } else if (pc.connectionState === 'failed') {
+        stop('Connection to the TV was lost.');
+      }
+    };
+    pc.createOffer().then(function (description) {
+      return pc.setLocalDescription(description).then(function () {
+        ws.send(JSON.stringify({ type: 'offer', sdp: description.sdp }));
+      });
+    }).catch(function () { stop('This browser could not start sharing.'); });
+  }
+
+  function stop(text) {
+    clearTimeout(timer);
+    if (socket) {
+      var ws = socket;
+      socket = null;
+      if (ws.readyState === 1) { ws.send(JSON.stringify({ type: 'bye' })); }
+      ws.close();
+    }
+    if (peer) { peer.close(); peer = null; }
+    if (screenStream) {
+      screenStream.getTracks().forEach(function (track) { track.onended = null; track.stop(); });
+      screenStream = null;
+    }
+    $('preview').srcObject = null;
+    $('session').hidden = true;
+    $('form').hidden = false;
+    showCodeRow();
+    $('code').value = '';
+    say(text);
+  }
+
+  $('stop').onclick = function () { stop(''); };
+  window.addEventListener('pagehide', function () { if (socket) { stop(''); } });
+}());
+</script>
+</body>
+</html>
