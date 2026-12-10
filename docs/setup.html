@@ -33,7 +33,7 @@
   </p>
   <div class="card center">
     <h3>First, get Lantaw on your phone</h3>
-    <p class="buttons"><a class="button" href="https://github.com/engrpanda/lantaw/releases/latest/download/Lantaw.apk">Download for phone</a>
+    <p class="buttons"><a class="button" href="https://github.com/engrpanda/lantaw/releases/latest/download/Lantaw-Phone.apk">Download for phone</a>
       <a class="button secondary" href="https://github.com/engrpanda/lantaw/releases/latest/download/Lantaw-TV.apk">Download for TV</a></p>
     <p class="small">Lantaw is not in any app store yet. If your phone warns you, allow installing from your browser.
        The TV file is only for Android TV, Google TV and Fire TV.</p>
@@ -56,6 +56,14 @@
   <p class="small">The TV runs a few seconds behind. Good for photos, slides and videos, not for games. Not every TV supports this.</p>
 
   <h2 id="computer">Laptop or computer</h2>
+  <h3>Windows: get the app (your phone finds the computer by itself)</h3>
+  <p class="buttons"><a class="button" href="https://github.com/engrpanda/lantaw/releases/latest/download/Lantaw-Desktop.exe">Download for Windows</a></p>
+  <ol>
+    <li>Open the file you downloaded. If Windows warns you, click <b>More info</b>, then <b>Run anyway</b>.</li>
+    <li>If Windows asks about the network, click <b>Allow</b>.</li>
+    <li>On your phone, open Lantaw, tap your computer's name and type the code, or scan the QR code.</li>
+  </ol>
+  <h3>Or use the web browser (nothing to install)</h3>
   <ol>
     <li>On your phone, open Lantaw and tap <b>Use a TV browser or laptop</b>.</li>
     <li>On the computer, open Chrome, Edge or Firefox and type the address your phone shows.</li>
@@ -63,7 +71,7 @@
   </ol>
   <p>Move the mouse over the picture to float it in a small window, take a photo or record it.</p>
   <h3>Want to show the laptop's screen on the TV instead?</h3>
-  <p>With <b>Lantaw TV</b> on your TV, use <a href="laptop.html">Lantaw for laptop</a>.</p>
+  <p>With <b>Lantaw for TV</b> on your TV, use <a href="laptop.html">Lantaw for laptop</a>.</p>
 
   <h2 id="android">Android TV or Google TV (including sticks and boxes)</h2>
   <ol>
@@ -71,7 +79,7 @@
     <li>Install a file manager or downloader app from the Play Store.</li>
     <li>Go to Settings &rarr; Apps &rarr; Security &amp; restrictions &rarr; Unknown sources, and allow that app.</li>
     <li>Use it to download and install <code>Lantaw-TV.apk</code> (the <b>Download for TV</b> link above).</li>
-    <li>Open <b>Lantaw TV</b>. On your phone, tap your TV and type the code, or scan the QR code.</li>
+    <li>Open <b>Lantaw for TV</b>. On your phone, tap your TV and type the code, or scan the QR code.</li>
   </ol>
 
   <h2 id="firetv">Fire TV</h2>
@@ -81,15 +89,35 @@
     <li>In Settings &rarr; My Fire TV &rarr; About, press the device name 7 times.</li>
     <li>Install the <b>Downloader</b> app from the Appstore.</li>
     <li>Go to Settings &rarr; My Fire TV &rarr; Developer Options &rarr; Install unknown apps, and turn on Downloader.</li>
-    <li>Use Downloader to install the Lantaw TV file, then open it.</li>
+    <li>Use Downloader to install the Lantaw for TV file, then open it.</li>
   </ol>
 
   <h2 id="none">Not a smart TV</h2>
   <p>Plug one of these into the TV's HDMI port:</p>
   <ul>
     <li><b>A Google TV stick</b> (easiest). Then follow the <a href="#android">Google TV steps</a>.</li>
-    <li><b>An old laptop</b> with an HDMI cable. Then follow the <a href="#computer">computer steps</a>.</li>
+    <li><b>An old laptop or mini PC</b> with an HDMI cable. Then follow the <a href="#computer">computer steps</a>,
+        and set it not to sleep while plugged in.</li>
+    <li><b>A Raspberry Pi 4 or 5</b>. See below.</li>
+    <li><b>An old Android phone or tablet</b>. See below.</li>
   </ul>
+  <p class="small">A very old TV with only red, white and yellow sockets also needs an HDMI-to-AV converter.</p>
+
+  <h3>Raspberry Pi</h3>
+  <ol>
+    <li>Install Raspberry Pi OS (with desktop) using Raspberry Pi Imager, and enter your Wi-Fi there.</li>
+    <li>Connect the Pi to the TV with HDMI and turn it on.</li>
+    <li>On your phone, open Lantaw and tap <b>Use a TV browser or laptop</b>.</li>
+    <li>On the Pi, open the web browser, type the address your phone shows, then the code. Press F11 for full screen.</li>
+  </ol>
+
+  <h3>Old Android phone or tablet</h3>
+  <ol>
+    <li>Check that it can show its screen on a TV through its charging port. Many phones cannot.</li>
+    <li>Connect it to the TV with a USB-C to HDMI adapter that also charges it.</li>
+    <li>Install <b>Lantaw for TV</b> on it (the <b>Download for TV</b> link above) and open it.</li>
+    <li>Turn off screen timeout, then connect from your main phone.</li>
+  </ol>
 
   <h2>It's not working</h2>
   <ul>

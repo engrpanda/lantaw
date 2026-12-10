@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Lantaw TV</string>
+    <string name="app_name">Lantaw for TV</string>
     <string name="brand">LANTAW</string>
     <string name="ready">Ready</string>
     <string name="scan_qr">Open Lantaw on your phone and scan this,\nor type the code</string>

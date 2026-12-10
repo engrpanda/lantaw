@@ -8,12 +8,13 @@ No Chromecast. No account. No internet needed.
 By [**engrpanda**](https://engrpanda.github.io/)
 
 [![License: MIT](https://img.shields.io/badge/license-MIT-FFB300.svg)](LICENSE)
-![Version](https://img.shields.io/badge/version-1.3.1-0D2B45.svg)
+![Version](https://img.shields.io/badge/version-1.5.0-0D2B45.svg)
 ![Platform](https://img.shields.io/badge/sender-Android%207%2B-3DDC84.svg)
 ![Kotlin](https://img.shields.io/badge/Kotlin-2.0-7F52FF.svg)
 
-[**Download for phone**](https://github.com/engrpanda/lantaw/releases/latest/download/Lantaw.apk) ·
-[**Download for TV**](https://github.com/engrpanda/lantaw/releases/latest/download/Lantaw-TV.apk)
+[**Download for phone**](https://github.com/engrpanda/lantaw/releases/latest/download/Lantaw-Phone.apk) ·
+[**Download for TV**](https://github.com/engrpanda/lantaw/releases/latest/download/Lantaw-TV.apk) ·
+[**Download for Windows**](https://github.com/engrpanda/lantaw/releases/latest/download/Lantaw-Desktop.exe)
 
 [Website](https://engrpanda.github.io/lantaw/) ·
 [Setup guide](https://engrpanda.github.io/lantaw/setup.html) ·
@@ -37,6 +38,7 @@ your phone to your TV. It never passes through a server on the internet.
 - 📺 **Works with a TV browser.** Samsung, LG, laptops: nothing to install on the screen.
 - 🎞️ **Works with TVs that have neither.** Uses the TV's built-in video player (DLNA), with a few seconds' delay.
 - ⚡ **TV app for Android TV.** Also Google TV and Fire TV (Fire OS).
+- 🖥️ **Desktop app for Windows.** Your phone finds the computer by itself.
 - 💻 **Cast from a laptop too.** A single web page, nothing to install, to the TV app.
 - 📸 **Laptop tools.** When a computer is receiving: floating window, photos and recording.
 - 🔢 **Simple pairing.** A 4-digit code, or a QR code with the TV app.
@@ -54,22 +56,23 @@ your phone to your TV. It never passes through a server on the internet.
 
 | App | Install it on | Download |
 |---|---|---|
-| **Lantaw** | Your Android phone or tablet (Android 7+) | [Lantaw.apk](https://github.com/engrpanda/lantaw/releases/latest/download/Lantaw.apk) |
-| **Lantaw TV** | Android TV, Google TV or Fire TV (only needed for option B) | [Lantaw-TV.apk](https://github.com/engrpanda/lantaw/releases/latest/download/Lantaw-TV.apk) |
+| **Lantaw for Phone** | Your Android phone or tablet (Android 7+) | [Lantaw-Phone.apk](https://github.com/engrpanda/lantaw/releases/latest/download/Lantaw-Phone.apk) |
+| **Lantaw Desktop** | A Windows computer, used as the screen | [Lantaw-Desktop.exe](https://github.com/engrpanda/lantaw/releases/latest/download/Lantaw-Desktop.exe) |
+| **Lantaw for TV** | Android TV, Google TV or Fire TV (only needed for option B) | [Lantaw-TV.apk](https://github.com/engrpanda/lantaw/releases/latest/download/Lantaw-TV.apk) |
 
 Android asks you to allow installing from your browser the first time. You can also
 [build the apps yourself](#build-from-source).
 
 ### Option A: use the TV's web browser
 
-1. Install **Lantaw** on your phone.
+1. Install **Lantaw for Phone** on your phone.
 2. Tap **Use a TV browser or laptop** and allow screen sharing.
 3. On the TV or computer, open the address your phone shows and type the code.
 
 ### Option B: use the TV app
 
-1. Install **Lantaw TV** on the TV and open it.
-2. Install **Lantaw** on your phone and open it.
+1. Install **Lantaw for TV** on the TV and open it.
+2. Install **Lantaw for Phone** on your phone and open it.
 3. Tap your TV and type the code, or scan the QR code.
 4. Allow screen sharing.
 
@@ -88,7 +91,7 @@ Both devices must be on the same Wi-Fi.
 
 ### Cast from a laptop
 
-Needs the **Lantaw TV** app on the TV, and Chrome or Edge on the laptop.
+Needs the **Lantaw for TV** app on the TV, and Chrome or Edge on the laptop.
 
 1. Download [Lantaw for laptop](https://engrpanda.github.io/lantaw/laptop.html) and open the file.
 2. Type the TV address and code shown on the TV.
@@ -96,7 +99,11 @@ Needs the **Lantaw TV** app on the TV, and Chrome or Edge on the laptop.
 
 ### Receive on a laptop
 
-Follow Option A and open the address on the laptop. Move the mouse over the
+On Windows, open **Lantaw Desktop**, then tap the computer's name on your phone
+and type the code. The file is not code-signed, so if Windows warns you, click
+**More info**, then **Run anyway**.
+
+Or install nothing: follow Option A and open the address on the laptop. Move the mouse over the
 picture for **Full screen**, **Floating window**, **Take photo** and **Record**.
 Photos and recordings are saved on the laptop.
 
@@ -119,7 +126,7 @@ flowchart LR
         S[Pairing and web server]
     end
     subgraph Screen[TV or computer]
-        A[Lantaw TV app]
+        A[Lantaw for TV app]
         B[Web browser]
     end
     E -- WebRTC --> A
@@ -151,6 +158,16 @@ adb install -r sender/build/outputs/apk/debug/sender-debug.apk      # phone
 adb install -r receiver/build/outputs/apk/debug/receiver-debug.apk  # TV
 ```
 
+The desktop app needs Node.js:
+
+```sh
+cd desktop
+npm install
+npm test        # run its tests
+npm start       # run it
+npm run dist    # package it for this computer
+```
+
 ## Project structure
 
 | Path | Contents |
@@ -159,6 +176,7 @@ adb install -r receiver/build/outputs/apk/debug/receiver-debug.apk  # TV
 | `sender/` | Phone app: screen capture and streaming. |
 | `sender/src/main/assets/web/` | Browser receiver page (ES5, no build step). |
 | `receiver/` | TV app: pairing screen and playback. |
+| `desktop/` | Desktop app (Electron): the same role as the TV app. |
 | `docs/` | Project website (GitHub Pages). |
 | `docs/laptop.html` | Laptop sender, a self-contained page. |
 
@@ -184,8 +202,8 @@ adb install -r receiver/build/outputs/apk/debug/receiver-debug.apk  # TV
 | 1.1 | Browser receiver for smart TVs and computers | ✅ Done |
 | 1.2 | TV's built-in player (DLNA) | ✅ Done |
 | 1.3 | Cast from a laptop, laptop receiver tools | ✅ Done |
-| 1.4 | Better device discovery | Planned |
-| 1.5 | Desktop receiver app | Planned |
+| 1.4 | Automatic TV discovery (mDNS and SSDP) | ✅ Done |
+| 1.5 | Desktop receiver app | ✅ Windows. Linux and macOS not built yet |
 | 2.x | Classroom tools | Planned |
 
 Sound is not cast yet; it plays on the phone. The full plan is in the
@@ -205,3 +223,4 @@ Created by **engrpanda**: [website](https://engrpanda.github.io/) · [GitHub](ht
 [MIT](LICENSE) © 2026 engrpanda. Built with [WebRTC](https://webrtc.org/) (BSD),
 [Java-WebSocket](https://github.com/TooTallNate/Java-WebSocket) (MIT),
 [ZXing](https://github.com/zxing/zxing) (Apache 2.0) and AndroidX (Apache 2.0).
+The desktop app uses [Electron](https://www.electronjs.org/), ws, bonjour-service and qrcode (all MIT).
