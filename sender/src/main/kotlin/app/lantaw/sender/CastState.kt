@@ -12,6 +12,9 @@ sealed class CastState {
 
     data object BrowserCasting : CastState()
 
+    /** Playing on the TV's built-in player. */
+    data class TvPlaying(val tvName: String) : CastState()
+
     /** [message] is a string resource telling the user how to fix the problem. */
     data class Failed(val message: Int) : CastState()
 

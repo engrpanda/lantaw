@@ -10,7 +10,7 @@ No Chromecast. No account. No internet needed.
 By [**engrpanda**](https://engrpanda.github.io/)
 
 [![License: MIT](https://img.shields.io/badge/license-MIT-FFB300.svg)](LICENSE)
-![Version](https://img.shields.io/badge/version-1.1.0-0D2B45.svg)
+![Version](https://img.shields.io/badge/version-1.2.0-0D2B45.svg)
 ![Platform](https://img.shields.io/badge/sender-Android%207%2B-3DDC84.svg)
 ![Kotlin](https://img.shields.io/badge/Kotlin-2.0-7F52FF.svg)
 
@@ -27,13 +27,14 @@ By [**engrpanda**](https://engrpanda.github.io/)
 your phone to your TV. It never passes through a server on the internet.
 
 > [!NOTE]
-> Lantaw is an early release. It has been tested on an Android emulator and
-> desktop Chrome, **not yet on physical TVs**. If you try it on yours,
+> Lantaw is an early release. It has been tested on an Android emulator,
+> desktop Chrome and a simulated TV, **not yet on physical TVs**. If you try it on yours,
 > [please say how it went](https://github.com/engrpanda/lantaw/issues/new?template=tv-report.yml).
 
 ## Features
 
 - 📺 **Works with a TV browser.** Samsung, LG, laptops: nothing to install on the screen.
+- 🎞️ **Works with TVs that have neither.** Uses the TV's built-in video player (DLNA), with a few seconds' delay.
 - ⚡ **TV app for Android TV.** Also Google TV and Fire TV (Fire OS).
 - 🔢 **Simple pairing.** A 4-digit code, or a QR code with the TV app.
 - 🔁 **One tap next time.** The TV app remembers your phone.
@@ -62,6 +63,17 @@ There is no download release yet, so [build the apps](#build-from-source) first.
 2. Install **Lantaw** (`sender-debug.apk`) on your phone and open it.
 3. Tap your TV and type the code, or scan the QR code.
 4. Allow screen sharing.
+
+### Option C: use the TV's built-in player
+
+For smart TVs whose browser doesn't work.
+
+1. Turn the TV on and open Lantaw on your phone.
+2. Tap your TV where it says **(slight delay)**.
+3. Allow screen sharing. If the TV asks to allow your phone, choose **Allow**.
+
+The TV runs a few seconds behind, so this suits photos, slides and videos rather
+than games.
 
 Both devices must be on the same Wi-Fi.
 
@@ -94,7 +106,9 @@ flowchart LR
 ```
 
 With the TV app, the phone finds the TV using mDNS and pairs over a WebSocket.
-With a browser, the phone itself serves the receiver page.
+With a browser, the phone itself serves the receiver page. For a TV's built-in
+player, the phone finds the TV using SSDP, serves its screen as a live MPEG-TS
+stream and tells the TV to play it.
 
 ## Build from source
 
@@ -118,7 +132,7 @@ adb install -r receiver/build/outputs/apk/debug/receiver-debug.apk  # TV
 
 | Path | Contents |
 |---|---|
-| `core/` | Pairing, signaling, web server and video packaging. Plain Kotlin with tests. |
+| `core/` | Pairing, signaling, web server, DLNA and video packaging. Plain Kotlin with tests. |
 | `sender/` | Phone app: screen capture and streaming. |
 | `sender/src/main/assets/web/` | Browser receiver page (ES5, no build step). |
 | `receiver/` | TV app: pairing screen and playback. |
@@ -134,8 +148,9 @@ adb install -r receiver/build/outputs/apk/debug/receiver-debug.apk  # TV
 
 > [!WARNING]
 > Use Lantaw on Wi-Fi you trust. Pairing messages are not encrypted, and neither
-> are the **Compatible** and **Basic** browser modes. Someone already on your
-> network and capturing traffic could see them.
+> are the **Compatible** and **Basic** browser modes or the built-in player mode.
+> Someone already on your network and capturing traffic could see them.
+> The built-in player stream is only served to the TV you picked.
 
 ## Roadmap
 
@@ -143,7 +158,7 @@ adb install -r receiver/build/outputs/apk/debug/receiver-debug.apk  # TV
 |---|---|---|
 | 1.0 | Android phone to Android TV app | ✅ Done |
 | 1.1 | Browser receiver for smart TVs and computers | ✅ Done |
-| 1.2 | DLNA mode | Planned |
+| 1.2 | TV's built-in player (DLNA) | ✅ Done |
 | 1.3 | Cast from a laptop | Planned |
 | 1.4 | Better device discovery | Planned |
 | 1.5 | Desktop receiver app | Planned |

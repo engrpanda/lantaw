@@ -45,6 +45,11 @@
     <string name="browser_no_wifi">Your phone isn\'t on Wi-Fi.\n\nConnect to the same network as your TV, or turn on your phone\'s hotspot.</string>
     <string name="error_server">Lantaw couldn\'t start. Close other casting apps and try again.</string>
 
+    <string name="play_on">%1$s (slight delay)</string>
+    <string name="state_playing">Playing on %1$s ●\n\nThe TV is a few seconds behind your phone.\nUse this on Wi-Fi you trust: the picture is not encrypted.</string>
+    <string name="error_tv_refused">Your TV couldn\'t play your screen.\n\nIf your TV asked to allow your phone, choose Allow and try again. Otherwise tap Back and use <b>Use a TV browser or laptop</b>.</string>
+    <string name="error_tv_stopped">The TV stopped playing.</string>
+
     <string name="channel_name">Casting</string>
     <string name="notification_text">Your screen is showing on the TV</string>
 

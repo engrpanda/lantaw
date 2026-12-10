@@ -20,6 +20,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.result.contract.ActivityResultContracts
 import app.lantaw.core.AuthMethod
 import app.lantaw.core.Credential
+import app.lantaw.core.DlnaTv
 import app.lantaw.core.PairingLink
 import app.lantaw.core.TvAddress
 import com.journeyapps.barcodescanner.ScanContract
@@ -28,11 +29,13 @@ import com.journeyapps.barcodescanner.ScanOptions
 class MainActivity : ComponentActivity() {
     private lateinit var storage: Storage
     private lateinit var finder: TvFinder
+    private val players = PlayerFinder { if (CastState.current is CastState.Idle) showHome() }
 
     /** What to start once Android's prompts are answered. */
     private var pending: ((Intent) -> Unit)? = null
     private var lastTarget: CastTarget? = null
     private var lastWasBrowser = false
+    private var lastPlayer: DlnaTv? = null
 
     private val scanner = registerForActivityResult(ScanContract()) { result ->
         val text = result.contents ?: return@registerForActivityResult
@@ -91,12 +94,14 @@ class MainActivity : ComponentActivity() {
         super.onStart()
         CastState.observer = { render(it) }
         finder.start()
+        players.start()
         render(CastState.current)
     }
 
     override fun onStop() {
         CastState.observer = null
         finder.stop()
+        players.stop()
         super.onStop()
     }
 
@@ -125,6 +130,7 @@ class MainActivity : ComponentActivity() {
             is CastState.BrowserWaiting ->
                 getString(if (state.address == null) R.string.browser_no_wifi else R.string.browser_waiting)
             CastState.BrowserCasting -> getString(R.string.browser_casting)
+            is CastState.TvPlaying -> getString(R.string.state_playing, state.tvName)
             is CastState.Failed -> getString(state.message)
             CastState.Idle -> ""
         }
@@ -135,7 +141,9 @@ class MainActivity : ComponentActivity() {
         CastState.current = CastState.Idle
         val last = lastTarget
         val saved = storage.savedTv
+        val player = lastPlayer
         when {
+            player != null -> playOn(player)
             lastWasBrowser -> castToBrowser()
             problem in NEEDS_NEW_CODE -> chooseTvForCode()
             // We paired with it, so its code is used up: connect from memory instead.
@@ -153,10 +161,14 @@ class MainActivity : ComponentActivity() {
         }
 
         val others = finder.tvs.filter { it.id != saved?.id }
+        // A TV running Lantaw TV is better reached that way, so do not list it twice.
+        val lantawHosts = finder.tvs.map { it.address.host } + listOfNotNull(saved?.address?.host)
+        val screens = players.tvs.filter { it.host !in lantawHosts }
         view<TextView>(R.id.search_status).apply {
-            setText(if (others.isEmpty()) R.string.searching else R.string.found_tvs)
+            val nothing = others.isEmpty() && screens.isEmpty()
+            setText(if (nothing) R.string.searching else R.string.found_tvs)
             // Nothing left to search for once the remembered TV is the one we can see.
-            visibility = if (others.isEmpty() && finder.tvs.isNotEmpty()) View.GONE else View.VISIBLE
+            visibility = if (nothing && finder.tvs.isNotEmpty()) View.GONE else View.VISIBLE
         }
         val list = view<LinearLayout>(R.id.found_list)
         list.removeAllViews()
@@ -166,6 +178,15 @@ class MainActivity : ComponentActivity() {
                     text = getString(R.string.connect_to, tv.name)
                     minHeight = dp(64)
                     setOnClickListener { askForCode(tv) }
+                },
+            )
+        }
+        for (tv in screens) {
+            list.addView(
+                Button(this).apply {
+                    text = getString(R.string.play_on, tv.name)
+                    minHeight = dp(64)
+                    setOnClickListener { playOn(tv) }
                 },
             )
         }
@@ -233,13 +254,21 @@ class MainActivity : ComponentActivity() {
     private fun askToShare(target: CastTarget) = explainThenShare { permission ->
         lastTarget = target
         lastWasBrowser = false
+        lastPlayer = null
         CastState.current = CastState.Connecting(target.tvName)
         CastService.start(this, target, permission)
     }
 
     private fun castToBrowser() = explainThenShare { permission ->
         lastWasBrowser = true
+        lastPlayer = null
         CastService.startBrowser(this, permission)
+    }
+
+    private fun playOn(tv: DlnaTv) = explainThenShare { permission ->
+        lastPlayer = tv
+        CastState.current = CastState.Connecting(tv.name)
+        CastService.startPlayer(this, tv, permission)
     }
 
     /** Explains Android's screen capture prompt before it appears. */

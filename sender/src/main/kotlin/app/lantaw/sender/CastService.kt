@@ -18,6 +18,7 @@ import android.os.PowerManager
 import android.util.Log
 import app.lantaw.core.AuthMethod
 import app.lantaw.core.Credential
+import app.lantaw.core.DlnaTv
 import app.lantaw.core.Message
 import app.lantaw.core.RejectReason
 import app.lantaw.core.SignalingClient
@@ -39,6 +40,7 @@ class CastService : Service() {
     private var client: SignalingClient? = null
     private var target: CastTarget? = null
     private var browser: BrowserCast? = null
+    private var player: TvPlayerCast? = null
     private var wakeLock: PowerManager.WakeLock? = null
 
     /** Bumped for every connection attempt so late callbacks from old ones are ignored. */
@@ -57,8 +59,7 @@ class CastService : Service() {
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        val toBrowser = intent?.action == ACTION_BROWSER
-        if (intent == null || (intent.action != ACTION_START && !toBrowser)) {
+        if (intent == null || intent.action !in listOf(ACTION_START, ACTION_BROWSER, ACTION_PLAYER)) {
             finish(CastState.Idle)
             return START_NOT_STICKY
         }
@@ -66,8 +67,12 @@ class CastService : Service() {
         showNotification()
 
         val permission: Intent? = intent.parcelable(EXTRA_PERMISSION)
-        if (toBrowser) {
+        if (intent.action == ACTION_BROWSER) {
             startBrowser(permission)
+            return START_NOT_STICKY
+        }
+        if (intent.action == ACTION_PLAYER) {
+            startPlayer(intent, permission)
             return START_NOT_STICKY
         }
         val address = TvAddress.parse(intent.getStringExtra(EXTRA_ADDRESS).orEmpty())
@@ -91,8 +96,7 @@ class CastService : Service() {
 
     private fun startCapture(permission: Intent): Boolean {
         try {
-            browser?.stop()
-            browser = null
+            stopOutputs()
             stream?.release()
             stream = ScreenStream(this, permission) { main.post { finish(CastState.Idle) } }
         } catch (e: RuntimeException) {
@@ -118,6 +122,27 @@ class CastService : Service() {
             Log.e(TAG, "Web server failed", e)
             finish(CastState.Failed(R.string.error_server))
         }
+    }
+
+    private fun startPlayer(intent: Intent, permission: Intent?) {
+        val controlUrl = intent.getStringExtra(EXTRA_ADDRESS)
+        if (permission == null || controlUrl == null) {
+            finish(CastState.Failed(R.string.error_capture))
+            return
+        }
+        if (!startCapture(permission)) return
+        val tv = DlnaTv(controlUrl, intent.getStringExtra(EXTRA_NAME).orEmpty(), controlUrl)
+        player = TvPlayerCast(stream!!, tv) { state ->
+            if (state is CastState.Failed) finish(state) else CastState.current = state
+        }.also { it.start() }
+    }
+
+    /** Stops whatever reads from the screen capture; must happen before releasing it. */
+    private fun stopOutputs() {
+        browser?.stop()
+        browser = null
+        player?.stop()
+        player = null
     }
 
     override fun onConfigurationChanged(newConfig: Configuration) {
@@ -242,9 +267,7 @@ class CastService : Service() {
         main.removeCallbacksAndMessages(null)
         client?.close()
         client = null
-        // Stop the browser streams before the capture they read from.
-        browser?.stop()
-        browser = null
+        stopOutputs()
         stream?.release()
         stream = null
         wakeLock?.let { if (it.isHeld) it.release() }
@@ -307,6 +330,7 @@ class CastService : Service() {
         private const val ACTION_START = "app.lantaw.START"
         private const val ACTION_STOP = "app.lantaw.STOP"
         private const val ACTION_BROWSER = "app.lantaw.BROWSER"
+        private const val ACTION_PLAYER = "app.lantaw.PLAYER"
         private const val EXTRA_PERMISSION = "permission"
         private const val EXTRA_NAME = "name"
         private const val EXTRA_ADDRESS = "address"
@@ -336,6 +360,16 @@ class CastService : Service() {
             val intent = Intent(activity, CastService::class.java)
                 .setAction(ACTION_BROWSER)
                 .putExtra(EXTRA_PERMISSION, permission)
+            launch(activity, intent)
+        }
+
+        /** Casts to a TV's built-in video player. */
+        fun startPlayer(activity: Activity, tv: DlnaTv, permission: Intent) {
+            val intent = Intent(activity, CastService::class.java)
+                .setAction(ACTION_PLAYER)
+                .putExtra(EXTRA_PERMISSION, permission)
+                .putExtra(EXTRA_NAME, tv.name)
+                .putExtra(EXTRA_ADDRESS, tv.controlUrl)
             launch(activity, intent)
         }
 
