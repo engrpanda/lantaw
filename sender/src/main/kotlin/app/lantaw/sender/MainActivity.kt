@@ -2,6 +2,7 @@ package app.lantaw.sender
 
 import android.Manifest
 import android.app.AlertDialog
+import android.content.Intent
 import android.content.pm.PackageManager
 import android.media.projection.MediaProjectionConfig
 import android.media.projection.MediaProjectionManager
@@ -28,9 +29,10 @@ class MainActivity : ComponentActivity() {
     private lateinit var storage: Storage
     private lateinit var finder: TvFinder
 
-    /** The TV being connected to, kept while Android's prompts are open. */
-    private var pending: CastTarget? = null
+    /** What to start once Android's prompts are answered. */
+    private var pending: ((Intent) -> Unit)? = null
     private var lastTarget: CastTarget? = null
+    private var lastWasBrowser = false
 
     private val scanner = registerForActivityResult(ScanContract()) { result ->
         val text = result.contents ?: return@registerForActivityResult
@@ -50,16 +52,14 @@ class MainActivity : ComponentActivity() {
 
     private val screenPermission =
         registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
-            val target = pending ?: return@registerForActivityResult
+            val start = pending ?: return@registerForActivityResult
             pending = null
             val data = result.data
             if (result.resultCode != RESULT_OK || data == null) {
                 toast(R.string.permission_denied)
                 return@registerForActivityResult
             }
-            lastTarget = target
-            CastState.current = CastState.Connecting(target.tvName)
-            CastService.start(this, target, data)
+            start(data)
         }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -79,6 +79,7 @@ class MainActivity : ComponentActivity() {
             )
         }
         button(R.id.enter_code).setOnClickListener { chooseTvForCode() }
+        button(R.id.use_browser).setOnClickListener { castToBrowser() }
         button(R.id.help).setOnClickListener { showHelp() }
         button(R.id.session_help).setOnClickListener { showHelp() }
         button(R.id.stop).setOnClickListener { CastService.stop(this) }
@@ -108,6 +109,12 @@ class MainActivity : ComponentActivity() {
             return
         }
         val failed = state is CastState.Failed
+        view<View>(R.id.browser_info).visibility =
+            if (state is CastState.BrowserWaiting && state.address != null) View.VISIBLE else View.GONE
+        if (state is CastState.BrowserWaiting) {
+            view<TextView>(R.id.browser_address).text = state.address
+            view<TextView>(R.id.browser_code).text = state.code
+        }
         button(R.id.stop).visibility = if (failed) View.GONE else View.VISIBLE
         button(R.id.try_again).visibility = if (failed) View.VISIBLE else View.GONE
         button(R.id.back).visibility = if (failed) View.VISIBLE else View.GONE
@@ -115,6 +122,9 @@ class MainActivity : ComponentActivity() {
             is CastState.Connecting -> getString(R.string.state_connecting, state.tvName)
             is CastState.Casting -> getString(R.string.state_casting, state.tvName)
             is CastState.Reconnecting -> getString(R.string.state_reconnecting, state.tvName)
+            is CastState.BrowserWaiting ->
+                getString(if (state.address == null) R.string.browser_no_wifi else R.string.browser_waiting)
+            CastState.BrowserCasting -> getString(R.string.browser_casting)
             is CastState.Failed -> getString(state.message)
             CastState.Idle -> ""
         }
@@ -126,6 +136,7 @@ class MainActivity : ComponentActivity() {
         val last = lastTarget
         val saved = storage.savedTv
         when {
+            lastWasBrowser -> castToBrowser()
             problem in NEEDS_NEW_CODE -> chooseTvForCode()
             // We paired with it, so its code is used up: connect from memory instead.
             saved != null && (last == null || saved.address == last.address) -> connectSaved()
@@ -219,13 +230,25 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    private fun askToShare(target: CastTarget) = explainThenShare { permission ->
+        lastTarget = target
+        lastWasBrowser = false
+        CastState.current = CastState.Connecting(target.tvName)
+        CastService.start(this, target, permission)
+    }
+
+    private fun castToBrowser() = explainThenShare { permission ->
+        lastWasBrowser = true
+        CastService.startBrowser(this, permission)
+    }
+
     /** Explains Android's screen capture prompt before it appears. */
-    private fun askToShare(target: CastTarget) {
+    private fun explainThenShare(start: (Intent) -> Unit) {
         AlertDialog.Builder(this)
             .setTitle(R.string.permission_title)
             .setMessage(getText(R.string.permission_text))
             .setPositiveButton(R.string.continue_button) { _, _ ->
-                pending = target
+                pending = start
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
                     checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
                 ) {

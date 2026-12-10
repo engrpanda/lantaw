@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lantaw</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #0D2B45; color: #fff; font-family: Arial, Helvetica, sans-serif; text-align: center; }
+  #start { padding: 4% 16px; }
+  h1 { letter-spacing: 8px; font-size: 48px; margin: 0 0 16px; }
+  p { font-size: 26px; margin: 14px 0; }
+  input { font-size: 56px; width: 5em; text-align: center; letter-spacing: 10px; padding: 8px; border: 4px solid #fff; border-radius: 8px; }
+  button { font-size: 32px; padding: 12px 48px; border: 4px solid #FFB300; border-radius: 8px; background: #FFB300; color: #0D2B45; font-weight: bold; }
+  input:focus, button:focus { outline: 6px solid #fff; }
+  .small { font-size: 18px; color: #B8C7D6; }
+  #message { color: #FFB300; min-height: 1.2em; }
+  #viewer { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: #000; }
+  video { width: 100%; height: 100%; object-fit: contain; background: #000; }
+  #label { position: absolute; left: 0; right: 0; bottom: 16px; font-size: 20px; text-shadow: 0 0 6px #000; }
+</style>
+</head>
+<body>
+<div id="start">
+  <h1>LANTAW</h1>
+  <p>Type the code shown on your phone</p>
+  <!-- With no JavaScript this form still works, using plain pictures. -->
+  <form id="form" action="/basic" method="get">
+    <p><input id="code" name="code" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off" autofocus></p>
+    <p><button id="go" type="submit">Start</button></p>
+  </form>
+  <p id="message"></p>
+  <p class="small" id="check"></p>
+  <p class="small">Sound plays on your phone for now.</p>
+</div>
+<div id="viewer">
+  <video id="video" autoplay muted playsinline></video>
+  <div id="label"></div>
+</div>
+<script>var LANTAW_WS_PORT = {{WS_PORT}};</script>
+<script src="/app.js"></script>
+</body>
+</html>

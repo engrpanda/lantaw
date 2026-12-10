@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Set up Lantaw</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<nav>
+  <a href="index.html">Home</a>
+  <a href="setup.html">Setup</a>
+  <a href="test.html">Test my TV</a>
+  <a href="connect.html">Connect my TV</a>
+</nav>
+<div class="page">
+  <h1>Set up Lantaw</h1>
+  <p class="lead">What kind of screen do you have?</p>
+  <p class="buttons">
+    <a class="button" href="#browser">Samsung, LG or other smart TV</a>
+    <a class="button" href="#computer">Laptop or computer</a>
+    <a class="button" href="#android">Android TV or Google TV</a>
+    <a class="button" href="#firetv">Fire TV</a>
+    <a class="button" href="#none">Not a smart TV</a>
+  </p>
+  <p class="small">Lantaw is not in any app store yet. For now the apps are built from the source code.</p>
+
+  <h2 id="browser">Samsung, LG or other smart TV</h2>
+  <ol>
+    <li>Connect your phone and TV to the same Wi-Fi.</li>
+    <li>On your phone, open Lantaw and tap <b>Use a TV browser or laptop</b>, then allow screen sharing.</li>
+    <li>On your TV, press HOME and open the web browser (often called <b>Internet</b> or <b>Web Browser</b>).</li>
+    <li>Type the address your phone shows.</li>
+    <li>Type the 4-digit code.</li>
+  </ol>
+
+  <h2 id="computer">Laptop or computer</h2>
+  <ol>
+    <li>On your phone, open Lantaw and tap <b>Use a TV browser or laptop</b>.</li>
+    <li>On the computer, open Chrome, Edge or Firefox and type the address your phone shows.</li>
+    <li>Type the code, then click the picture for full screen.</li>
+  </ol>
+
+  <h2 id="android">Android TV or Google TV (including sticks and boxes)</h2>
+  <ol>
+    <li>Go to Settings &rarr; System &rarr; About, and press <b>Android TV OS build</b> 7 times to turn on developer mode.</li>
+    <li>Install a file manager or downloader app from the Play Store.</li>
+    <li>Go to Settings &rarr; Apps &rarr; Security &amp; restrictions &rarr; Unknown sources, and allow that app.</li>
+    <li>Use it to open the Lantaw TV file (<code>receiver-debug.apk</code>) and install it.</li>
+    <li>Open <b>Lantaw TV</b>. On your phone, tap your TV and type the code, or scan the QR code.</li>
+  </ol>
+
+  <h2 id="firetv">Fire TV</h2>
+  <p class="warning">First check Settings &rarr; My Fire TV &rarr; About. If it says <b>Vega OS</b>, apps cannot be installed this way: use the
+     <a href="#browser">web browser method</a> instead.</p>
+  <ol>
+    <li>In Settings &rarr; My Fire TV &rarr; About, press the device name 7 times.</li>
+    <li>Install the <b>Downloader</b> app from the Appstore.</li>
+    <li>Go to Settings &rarr; My Fire TV &rarr; Developer Options &rarr; Install unknown apps, and turn on Downloader.</li>
+    <li>Use Downloader to install the Lantaw TV file, then open it.</li>
+  </ol>
+
+  <h2 id="none">Not a smart TV</h2>
+  <p>Plug one of these into the TV's HDMI port:</p>
+  <ul>
+    <li><b>A Google TV stick</b> (easiest). Then follow the <a href="#android">Google TV steps</a>.</li>
+    <li><b>An old laptop</b> with an HDMI cable. Then follow the <a href="#computer">computer steps</a>.</li>
+  </ul>
+
+  <h2>It's not working</h2>
+  <ul>
+    <li>Check that both are on the same Wi-Fi. Guest networks usually block this.</li>
+    <li>Still stuck? Turn on your phone's hotspot and connect the TV to it.</li>
+  </ul>
+</div>
+<footer>Free and open source (MIT license)</footer>
+</body>
+</html>

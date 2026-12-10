@@ -74,6 +74,11 @@
                 style="@style/BigButton"
                 android:text="@string/enter_code" />
 
+            <Button
+                android:id="@+id/use_browser"
+                style="@style/BigButton"
+                android:text="@string/use_browser" />
+
             <TextView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
@@ -109,6 +114,52 @@
                 android:gravity="center"
                 android:textColor="#FFFFFF"
                 android:textSize="22sp" />
+
+            <LinearLayout
+                android:id="@+id/browser_info"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="24dp"
+                android:orientation="vertical"
+                android:visibility="gone">
+
+                <TextView
+                    android:id="@+id/browser_address"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="center"
+                    android:textColor="#FFFFFF"
+                    android:textIsSelectable="true"
+                    android:textSize="30sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="16dp"
+                    android:gravity="center"
+                    android:text="@string/browser_then_code"
+                    android:textColor="#B8C7D6"
+                    android:textSize="18sp" />
+
+                <TextView
+                    android:id="@+id/browser_code"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="center"
+                    android:letterSpacing="0.2"
+                    android:textColor="#FFB300"
+                    android:textSize="56sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="center"
+                    android:text="@string/browser_privacy"
+                    android:textColor="#B8C7D6"
+                    android:textSize="14sp" />
+            </LinearLayout>
 
             <Button
                 android:id="@+id/stop"

@@ -37,6 +37,14 @@
     <string name="try_again">Try again</string>
     <string name="back">Back</string>
 
+    <string name="use_browser">Use a TV browser or laptop</string>
+    <string name="browser_waiting">On your TV or laptop, open the web browser and type this address:</string>
+    <string name="browser_then_code">then type this code:</string>
+    <string name="browser_privacy">Use this on Wi-Fi you trust. On some TVs the picture is not encrypted.</string>
+    <string name="browser_casting">Showing in the browser ●</string>
+    <string name="browser_no_wifi">Your phone isn\'t on Wi-Fi.\n\nConnect to the same network as your TV, or turn on your phone\'s hotspot.</string>
+    <string name="error_server">Lantaw couldn\'t start. Close other casting apps and try again.</string>
+
     <string name="channel_name">Casting</string>
     <string name="notification_text">Your screen is showing on the TV</string>
 
@@ -49,5 +57,5 @@
     <string name="error_version">Your phone and TV have different versions of Lantaw. Update both.</string>
     <string name="error_capture">Your phone couldn\'t start sharing its screen. Restart the phone and try again.</string>
 
-    <string name="help_text"><b>Is Lantaw TV open on the TV?</b>\nIt must be on screen, showing a 4-digit code.\n\n<b>Same Wi-Fi?</b>\nPhone and TV must be on the same network. Guest Wi-Fi usually blocks this.\n\n<b>Still stuck?</b>\nTurn on your phone\'s hotspot, connect the TV to it, and try again.\n\n<b>Can\'t install Lantaw TV?</b>\nThis version needs an Android TV, Google TV or Fire TV (Fire OS). A streaming stick plugged into your TV\'s HDMI port works too.</string>
+    <string name="help_text"><b>Is Lantaw TV open on the TV?</b>\nIt must be on screen, showing a 4-digit code.\n\n<b>Same Wi-Fi?</b>\nPhone and TV must be on the same network. Guest Wi-Fi usually blocks this.\n\n<b>Still stuck?</b>\nTurn on your phone\'s hotspot, connect the TV to it, and try again.\n\n<b>Can\'t install Lantaw TV?</b>\nTap <b>Use a TV browser or laptop</b>. It works with the web browser on most smart TVs and computers.</string>
 </resources>

@@ -23,6 +23,7 @@ import app.lantaw.core.RejectReason
 import app.lantaw.core.SignalingClient
 import app.lantaw.core.TvAddress
 import org.webrtc.PeerConnection
+import java.io.IOException
 
 /** Where to connect and how to prove we may. */
 data class CastTarget(val tvName: String, val address: TvAddress, val credential: Credential)
@@ -37,6 +38,7 @@ class CastService : Service() {
     private var stream: ScreenStream? = null
     private var client: SignalingClient? = null
     private var target: CastTarget? = null
+    private var browser: BrowserCast? = null
     private var wakeLock: PowerManager.WakeLock? = null
 
     /** Bumped for every connection attempt so late callbacks from old ones are ignored. */
@@ -55,7 +57,8 @@ class CastService : Service() {
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        if (intent?.action != ACTION_START) {
+        val toBrowser = intent?.action == ACTION_BROWSER
+        if (intent == null || (intent.action != ACTION_START && !toBrowser)) {
             finish(CastState.Idle)
             return START_NOT_STICKY
         }
@@ -63,6 +66,10 @@ class CastService : Service() {
         showNotification()
 
         val permission: Intent? = intent.parcelable(EXTRA_PERMISSION)
+        if (toBrowser) {
+            startBrowser(permission)
+            return START_NOT_STICKY
+        }
         val address = TvAddress.parse(intent.getStringExtra(EXTRA_ADDRESS).orEmpty())
         val method = AuthMethod.fromWire(intent.getStringExtra(EXTRA_METHOD).orEmpty())
         if (permission == null || address == null || method == null) {
@@ -77,22 +84,45 @@ class CastService : Service() {
         hasCast = false
         retries = 0
 
+        if (!startCapture(permission)) return START_NOT_STICKY
+        connect()
+        return START_NOT_STICKY
+    }
+
+    private fun startCapture(permission: Intent): Boolean {
         try {
+            browser?.stop()
+            browser = null
             stream?.release()
             stream = ScreenStream(this, permission) { main.post { finish(CastState.Idle) } }
         } catch (e: RuntimeException) {
             Log.e(TAG, "Screen capture failed", e)
             finish(CastState.Failed(R.string.error_capture))
-            return START_NOT_STICKY
+            return false
         }
         keepAwake()
-        connect()
-        return START_NOT_STICKY
+        return true
+    }
+
+    private fun startBrowser(permission: Intent?) {
+        if (permission == null) {
+            finish(CastState.Failed(R.string.error_capture))
+            return
+        }
+        if (!startCapture(permission)) return
+        val cast = BrowserCast(this, stream!!) { CastState.current = it }
+        browser = cast
+        try {
+            cast.start()
+        } catch (e: IOException) {
+            Log.e(TAG, "Web server failed", e)
+            finish(CastState.Failed(R.string.error_server))
+        }
     }
 
     override fun onConfigurationChanged(newConfig: Configuration) {
         super.onConfigurationChanged(newConfig)
-        stream?.onRotated()
+        if (stream?.onRotated() == true) browser?.onRotated()
     }
 
     override fun onDestroy() {
@@ -212,6 +242,9 @@ class CastService : Service() {
         main.removeCallbacksAndMessages(null)
         client?.close()
         client = null
+        // Stop the browser streams before the capture they read from.
+        browser?.stop()
+        browser = null
         stream?.release()
         stream = null
         wakeLock?.let { if (it.isHeld) it.release() }
@@ -273,6 +306,7 @@ class CastService : Service() {
         private const val TAG = "Lantaw"
         private const val ACTION_START = "app.lantaw.START"
         private const val ACTION_STOP = "app.lantaw.STOP"
+        private const val ACTION_BROWSER = "app.lantaw.BROWSER"
         private const val EXTRA_PERMISSION = "permission"
         private const val EXTRA_NAME = "name"
         private const val EXTRA_ADDRESS = "address"
@@ -295,6 +329,17 @@ class CastService : Service() {
                 .putExtra(EXTRA_ADDRESS, target.address.toString())
                 .putExtra(EXTRA_METHOD, target.credential.method.wire)
                 .putExtra(EXTRA_PROOF, target.credential.value)
+            launch(activity, intent)
+        }
+
+        fun startBrowser(activity: Activity, permission: Intent) {
+            val intent = Intent(activity, CastService::class.java)
+                .setAction(ACTION_BROWSER)
+                .putExtra(EXTRA_PERMISSION, permission)
+            launch(activity, intent)
+        }
+
+        private fun launch(activity: Activity, intent: Intent) {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
                 activity.startForegroundService(intent)
             } else {

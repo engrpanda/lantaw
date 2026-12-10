@@ -22,6 +22,7 @@ import app.lantaw.core.PairingManager
 import app.lantaw.core.Protocol
 import app.lantaw.core.SignalingServer
 import app.lantaw.core.TvAddress
+import app.lantaw.core.localIpAddress
 import com.google.zxing.BarcodeFormat
 import com.google.zxing.qrcode.QRCodeWriter
 import org.webrtc.EglBase

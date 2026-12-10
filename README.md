@@ -5,13 +5,27 @@
 Your screen goes straight from your phone to your TV over your own Wi-Fi.
 No cloud server, no account, no Chromecast needed.
 
-This is **Version 1**: an Android phone or tablet casting to an Android TV app.
+This is **Version 1.1**: an Android phone or tablet casting to an Android TV app,
+or to the web browser of a smart TV, laptop or computer.
 The full plan is in [Lantaw - Project Summary.txt](Lantaw%20-%20Project%20Summary.txt).
 
-## Use it
+## Use it with a web browser (nothing to install on the TV)
 
-You need an Android 7.0+ phone and an Android TV, Google TV or Fire TV (Fire OS)
-on the same Wi-Fi.
+1. Install **Lantaw** (`sender-debug.apk`) on an Android 7.0+ phone.
+2. Tap **Use a TV browser or laptop** and allow screen sharing.
+3. On the TV or computer, open the address the phone shows and type the code.
+
+The page picks the best way that browser can manage:
+
+| Shown as             | How                                    |
+|----------------------|----------------------------------------|
+| Best (smooth)        | WebRTC                                 |
+| Compatible           | H.264 video (Media Source Extensions)  |
+| Basic (slight delay) | JPEG pictures; works without JavaScript |
+
+## Use it with the TV app
+
+For Android TV, Google TV or Fire TV (Fire OS), on the same Wi-Fi.
 
 1. Install **Lantaw TV** (`receiver-debug.apk`) on the TV and open it.
 2. Install **Lantaw** (`sender-debug.apk`) on the phone and open it.
@@ -52,6 +66,8 @@ adb install -r sender/build/outputs/apk/debug/sender-debug.apk
 | `core/`     | Pairing rules and signaling. Plain Kotlin, tested on the PC. |
 | `sender/`   | Phone app: screen capture and streaming.                     |
 | `receiver/` | TV app: pairing screen and playback.                         |
+| `sender/src/main/assets/web/` | The browser receiver page (ES5, no build step). |
+| `docs/`     | The project website, for GitHub Pages.                       |
 
 ## Security
 
@@ -60,15 +76,16 @@ adb install -r sender/build/outputs/apk/debug/sender-debug.apk
 - Five wrong tries lock pairing for 30 seconds.
 - Remembered phones prove themselves with a saved secret that is not re-sent.
 - Only one phone can cast at a time, and the TV can disconnect it.
-- Video is encrypted by WebRTC.
+- Video is encrypted by WebRTC. The browser's **Compatible** and **Basic** modes
+  are **not** encrypted on your network.
 - The pairing messages themselves are **not** encrypted. Someone who is already on
   your Wi-Fi and capturing traffic while you pair could read the secret. Do not
   pair on a network you do not trust.
 
 ## Not built yet
 
-Browser receiver (1.1), DLNA mode (1.2), laptop sender (1.3), desktop receiver
-(1.5), classroom tools (2.x) and audio. See the project summary.
+DLNA mode (1.2), laptop sender (1.3), desktop receiver (1.5), classroom tools
+(2.x) and audio. See the project summary.
 
 ## Before publishing
 

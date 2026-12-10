@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Test my TV - Lantaw</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<nav>
+  <a href="index.html">Home</a>
+  <a href="setup.html">Setup</a>
+  <a href="test.html">Test my TV</a>
+  <a href="connect.html">Connect my TV</a>
+</nav>
+<div class="page">
+  <h1>Test my TV</h1>
+  <p class="lead">Open this page on the TV or computer you want to use.</p>
+
+  <div class="card">
+    <h2 id="verdict">Your TV works!</h2>
+    <p id="detail">It can show Lantaw in Basic mode, with a slight delay.</p>
+    <ul id="checks"></ul>
+    <p><b>Do this next:</b> on your phone, open Lantaw and tap <b>Use a TV browser or laptop</b>.</p>
+  </div>
+  <p class="small">Nothing from this test is sent anywhere.</p>
+</div>
+
+<script>
+/* ES5 only: this has to run on old TV browsers. */
+(function () {
+  var Source = window.MediaSource || window.WebKitMediaSource;
+  var smooth = !!(window.WebSocket &&
+    (window.RTCPeerConnection || window.webkitRTCPeerConnection || window.mozRTCPeerConnection));
+  var compatible = !!(window.WebSocket && Source && Source.isTypeSupported &&
+    Source.isTypeSupported('video/mp4; codecs="avc1.42E01E"'));
+
+  var list = document.getElementById('checks');
+  function row(name, ok) {
+    var item = document.createElement('li');
+    item.appendChild(document.createTextNode((ok ? '✓ ' : '✗ ') + name));
+    list.appendChild(item);
+  }
+  row('Best (smooth)', smooth);
+  row('Compatible', compatible);
+  row('Basic (slight delay)', true);
+
+  document.getElementById('detail').innerHTML = smooth ?
+    'It can show Lantaw in the best, smoothest mode.' :
+    compatible ? 'It can show Lantaw in Compatible mode.' :
+    'It can show Lantaw in Basic mode, with a slight delay.';
+}());
+</script>
+</body>
+</html>

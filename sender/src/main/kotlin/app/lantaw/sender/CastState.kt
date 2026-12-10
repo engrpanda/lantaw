@@ -7,6 +7,11 @@ sealed class CastState {
     data class Casting(val tvName: String) : CastState()
     data class Reconnecting(val tvName: String) : CastState()
 
+    /** The web server is up. [address] is null when the phone is not on a network. */
+    data class BrowserWaiting(val address: String?, val code: String) : CastState()
+
+    data object BrowserCasting : CastState()
+
     /** [message] is a string resource telling the user how to fix the problem. */
     data class Failed(val message: Int) : CastState()
 

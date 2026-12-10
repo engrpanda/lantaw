@@ -23,6 +23,7 @@ import org.webrtc.ScreenCapturerAndroid
 import org.webrtc.SdpObserver
 import org.webrtc.SessionDescription
 import org.webrtc.SurfaceTextureHelper
+import org.webrtc.VideoSink
 import org.webrtc.VideoTrack
 import kotlin.math.max
 import kotlin.math.roundToInt
@@ -46,7 +47,12 @@ class ScreenStream(
     private var connection: PeerConnection? = null
     private val pendingCandidates = mutableListOf<IceCandidate>()
     private var remoteSet = false
-    private var size: Pair<Int, Int>
+
+    /** Width and height of the captured picture. */
+    var size: Pair<Int, Int>
+        private set
+
+    val eglContext: EglBase.Context get() = egl.eglBaseContext
 
     init {
         PeerConnectionFactory.initialize(
@@ -118,13 +124,21 @@ class ScreenStream(
         if (pc != null && remoteSet) pc.addIceCandidate(candidate) else pendingCandidates.add(candidate)
     }
 
-    /** Follows the phone between portrait and landscape. */
-    fun onRotated() {
+    /** Follows the phone between portrait and landscape. True if the shape changed. */
+    fun onRotated(): Boolean {
         val next = captureSize()
-        if (next == size) return
+        if (next == size) return false
         size = next
         capturer.changeCaptureFormat(next.first, next.second, FPS)
+        return true
     }
+
+    fun addSink(sink: VideoSink) = track.addSink(sink)
+
+    fun removeSink(sink: VideoSink) = track.removeSink(sink)
+
+    /** Delivers the current picture again, even if the screen has not changed. */
+    fun refresh() = textureHelper.forceFrame()
 
     fun disconnect() {
         connection?.dispose()
