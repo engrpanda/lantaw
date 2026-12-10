@@ -48,7 +48,7 @@
       <input id="code" type="text" inputmode="numeric" maxlength="4" autocomplete="off">
     </div>
     <div><button class="button" type="submit">Share my screen</button></div>
-    <p class="small">Your browser will ask what to share. Sound stays on this computer.</p>
+    <p class="small">Your browser will ask what to share. To send sound too, choose the whole screen or a tab, and turn on <b>Share audio</b>.</p>
   </form>
 
   <div id="session" hidden>
@@ -143,7 +143,9 @@
     }
     say('');
     /* Must be asked for straight from the button press. */
-    navigator.mediaDevices.getDisplayMedia({ video: { frameRate: 30 }, audio: false }).then(function (stream) {
+    /* Sound is music and video, not a call: leave it unfiltered. */
+    var sound = { echoCancellation: false, noiseSuppression: false, autoGainControl: false };
+    navigator.mediaDevices.getDisplayMedia({ video: { frameRate: 30 }, audio: sound }).then(function (stream) {
       screenStream = stream;
       stream.getVideoTracks()[0].onended = function () { stop('You stopped sharing.'); };
       connect(address, secret, code);

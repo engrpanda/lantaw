@@ -11,4 +11,6 @@ contextBridge.exposeInMainWorld('lantaw', {
   fullscreen: (on) => ipcRenderer.send('fullscreen', on),
   onTop: (on) => ipcRenderer.send('on-top', on),
   autostart: (on) => ipcRenderer.invoke('autostart', on),
+  onUpdate: (callback) => ipcRenderer.on('update', (_event, version) => callback(version)),
+  updateNow: () => ipcRenderer.send('update-now'),
 });

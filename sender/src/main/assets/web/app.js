@@ -52,6 +52,7 @@
   var startTimer = null;
   var playing = false;
   var retries = 0;
+  var soundBlocked = false;
 
   form.onsubmit = function () {
     code = codeBox.value.replace(/\D/g, '');
@@ -164,7 +165,10 @@
   }
 
   function attach(stream) {
+    /* Called once for the picture and once for the sound, with the same stream. */
+    if (video.srcObject === stream) { return; }
     showViewer();
+    video.muted = false;
     if ('srcObject' in video) {
       video.srcObject = stream;
     } else {
@@ -235,7 +239,18 @@
 
   function play() {
     var result = video.play();
-    if (result && result['catch']) { result['catch'](ignore); }
+    if (result && result['catch']) {
+      result['catch'](function (error) {
+        /* Some browsers only allow sound after a button press: show the picture meanwhile. */
+        if (error && error.name === 'NotAllowedError' && !video.muted) {
+          video.muted = true;
+          soundBlocked = true;
+          label.innerHTML = '';
+          label.appendChild(document.createTextNode('Press OK for sound'));
+          play();
+        }
+      });
+    }
   }
 
   function showViewer() {
@@ -293,6 +308,8 @@
     buffer = null;
     queue = [];
     board.reset();
+    soundBlocked = false;
+    video.muted = true;
     detach();
   }
 
@@ -306,6 +323,11 @@
   }
 
   function fullScreen() {
+    if (soundBlocked) {
+      soundBlocked = false;
+      video.muted = false;
+      label.innerHTML = '';
+    }
     var page = document.getElementById('viewer');
     var request = page.requestFullscreen || page.webkitRequestFullscreen ||
       page.mozRequestFullScreen || page.msRequestFullscreen;

@@ -8,7 +8,7 @@ No Chromecast. No account. No internet needed.
 By [**engrpanda**](https://engrpanda.github.io/)
 
 [![License: MIT](https://img.shields.io/badge/license-MIT-FFB300.svg)](LICENSE)
-![Version](https://img.shields.io/badge/version-2.1.0-0D2B45.svg)
+![Version](https://img.shields.io/badge/version-2.2.0-0D2B45.svg)
 ![Platform](https://img.shields.io/badge/sender-Android%207%2B-3DDC84.svg)
 ![Kotlin](https://img.shields.io/badge/Kotlin-2.0-7F52FF.svg)
 
@@ -42,6 +42,8 @@ your phone to your TV. It never passes through a server on the internet.
 - 💻 **Cast from a laptop too.** A single web page, nothing to install, to the TV app.
 - 🍎 **Classroom tools.** Document camera, whiteboard, pen, laser pointer, timer and "Eyes on me", from the teacher's phone.
 - 📸 **Laptop tools.** When a computer is receiving: floating window, photos and recording.
+- 🔊 **Sound too.** Videos and music play on the TV (Android 10 or newer).
+- 🔄 **Updates itself.** The phone, TV and Windows apps tell you when there is a new version.
 - 🔢 **Simple pairing.** A 4-digit code, or a QR code with the TV app.
 - 🔁 **One tap next time.** The TV app remembers your phone.
 - 📡 **Fully local.** Works on a home router or a phone hotspot with no internet.
@@ -97,6 +99,8 @@ Needs the **Lantaw for TV** app on the TV, and Chrome or Edge on the laptop.
 1. Download [Lantaw for laptop](https://engrpanda.github.io/lantaw/laptop.html) and open the file.
 2. Type the TV address and code shown on the TV.
 3. Choose what to share. Next time no code is needed.
+
+For sound, share the whole screen (Windows) or a browser tab, and turn on **Share audio**.
 
 ### Receive on a laptop
 
@@ -206,6 +210,22 @@ npm run dist    # package it for this computer
 | `docs/` | Project website (GitHub Pages). |
 | `docs/laptop.html` | Laptop sender, a self-contained page. |
 
+## Sound
+
+Sound plays on the TV with the **TV app**, the **Windows app** and TV browsers in the
+**Best (smooth)** mode. The phone needs Android 10 or newer, and asks to "record audio":
+that is how Android names sharing a phone's own sound. The microphone is not used.
+Some apps do not allow their sound to be shared. The Compatible and Basic browser modes
+and the TV's built-in player have no sound yet.
+
+## Updates
+
+When opened with internet, the apps check this GitHub page for a newer release. Nothing
+about you is sent, and without internet they work as usual. Android asks you to confirm
+each update; the first time it also asks you to allow installs from Lantaw. The Windows
+app downloads the update and installs it when you close it. Downloads are checked against
+the release's checksum.
+
 ## Security
 
 - Pairing needs a code from the other device: the TV app shows it, or for browser
@@ -232,9 +252,10 @@ npm run dist    # package it for this computer
 | 1.5 | Desktop receiver app | ✅ Windows. Linux and macOS not built yet |
 | 2.0 | Classroom tools: document camera, whiteboard, pen, pointer, timer, hotspot help | ✅ Done |
 | 2.1 | Present PDFs and photos, spotlight, shade, save and share notes | ✅ Done |
-| 2.2 | Student phones join: polls and quizzes | Planned |
+| 2.2 | Sound, automatic updates | ✅ Done |
+| 2.3 | Student phones join: polls and quizzes | Planned |
 
-Sound is not cast yet; it plays on the phone. The full plan is in the
+The full plan is in the
 [project summary](Lantaw%20-%20Project%20Summary.txt).
 
 ## Contributing

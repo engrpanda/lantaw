@@ -1,5 +1,6 @@
 package app.lantaw.sender
 
+import app.lantaw.update.Updater
 import android.Manifest
 import android.content.ActivityNotFoundException
 import android.content.ClipData
@@ -50,6 +51,8 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    private var wantsSound = true
+
     private val filePicker =
         registerForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { files ->
             Classroom.lesson.setBlank(false)
@@ -69,6 +72,12 @@ class MainActivity : ComponentActivity() {
     private val notificationPermission =
         registerForActivityResult(ActivityResultContracts.RequestPermission()) {
             // Casting works either way; without it the Stop notification is just hidden.
+            askForSound()
+        }
+
+    private val soundPermission =
+        registerForActivityResult(ActivityResultContracts.RequestPermission()) {
+            // Without it the TV still shows the picture, just silently.
             askForScreen()
         }
 
@@ -126,6 +135,10 @@ class MainActivity : ComponentActivity() {
 
     override fun onStart() {
         super.onStart()
+        Updater(this, "Lantaw-Phone.apk", Updater.Texts(
+                R.string.update_title, R.string.update_message, R.string.update_now,
+                R.string.update_later, R.string.update_downloading, R.string.update_failed, R.string.update_allow,
+            )).check { CastState.current is CastState.Idle }
         CastState.observer = { render(it) }
         finder.start()
         players.start()
@@ -305,29 +318,40 @@ class MainActivity : ComponentActivity() {
         CastService.startBrowser(this, permission)
     }
 
-    private fun playOn(tv: DlnaTv) = explainThenShare { permission ->
+    private fun playOn(tv: DlnaTv) = explainThenShare(withSound = false) { permission ->
         lastPlayer = tv
         CastState.current = CastState.Connecting(tv.name)
         CastService.startPlayer(this, tv, permission)
     }
 
     /** Explains Android's screen capture prompt before it appears. */
-    private fun explainThenShare(start: (Intent) -> Unit) {
+    private fun explainThenShare(withSound: Boolean = true, start: (Intent) -> Unit) {
         AlertDialog.Builder(this)
             .setTitle(R.string.permission_title)
             .setMessage(getText(R.string.permission_text))
             .setPositiveButton(R.string.continue_button) { _, _ ->
                 pending = start
+                wantsSound = withSound
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
                     checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
                 ) {
                     notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
                 } else {
-                    askForScreen()
+                    askForSound()
                 }
             }
             .setNegativeButton(R.string.cancel, null)
             .show()
+    }
+
+    private fun askForSound() {
+        if (wantsSound && Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q &&
+            checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED
+        ) {
+            soundPermission.launch(Manifest.permission.RECORD_AUDIO)
+        } else {
+            askForScreen()
+        }
     }
 
     private fun askForScreen() {

@@ -7,6 +7,7 @@ const QRCode = require('qrcode');
 const { Bonjour } = require('bonjour-service');
 const { Pairing, randomHex } = require('./pairing');
 const { SignalingServer } = require('./server');
+const updates = require('./update');
 
 // LANTAW_TEST=1: no visible window, reachable only from this computer, not announced.
 const testing = process.env.LANTAW_TEST === '1';
@@ -25,6 +26,8 @@ let status = 'waiting';
 let giveUp = null;
 let awake = null;
 let shown = '';
+let update = null; // a newer version, downloaded and waiting
+let installing = false;
 
 function loadIdentity() {
   const file = path.join(app.getPath('userData'), 'lantaw.json');
@@ -143,6 +146,31 @@ async function startServer() {
   }
 }
 
+// Only the portable .exe can replace itself. LANTAW_UPDATE_AS tries it out from the source code.
+const program = process.platform === 'win32' ? process.env.PORTABLE_EXECUTABLE_FILE : null;
+
+/** Fetches a new version in the background, ready to install on restart or exit. */
+async function lookForUpdate() {
+  if (!program || update) return;
+  try {
+    const found = await updates.check(process.env.LANTAW_UPDATE_AS || app.getVersion());
+    if (!found) return;
+    const file = `${program}.new`;
+    await updates.download(found, file);
+    update = { version: found.version, file };
+    send('update', update.version);
+  } catch (error) {
+    // No internet, or a folder we may not write to. Try again later.
+    console.warn('Could not update:', error.message);
+  }
+}
+
+function installUpdate(restart) {
+  if (!update || installing) return;
+  installing = true;
+  updates.swap(program, update.file, restart);
+}
+
 function createWindow() {
   window = new BrowserWindow({
     width: 1100,
@@ -164,6 +192,7 @@ function createWindow() {
   window.webContents.on('did-finish-load', () => {
     shown = '';
     showState();
+    if (update) send('update', update.version);
   });
   window.on('closed', () => { window = null; });
   window.loadFile('index.html');
@@ -173,6 +202,11 @@ ipcMain.on('signal', (_event, message) => {
   if (server && message && (message.type === 'answer' || message.type === 'ice')) server.send(message);
 });
 ipcMain.on('disconnect', () => server && server.disconnectSender());
+ipcMain.on('update-now', () => {
+  if (!update) return;
+  installUpdate(true);
+  app.quit();
+});
 ipcMain.on('fullscreen', (_event, on) => {
   if (window) window.setFullScreen(typeof on === 'boolean' ? on : !window.isFullScreen());
 });
@@ -206,9 +240,12 @@ if (!app.requestSingleInstanceLock()) {
       pairing.refreshIfExpired();
       showState();
     }, 5000);
+    lookForUpdate();
+    setInterval(lookForUpdate, 6 * 60 * 60 * 1000);
   });
   app.on('window-all-closed', () => app.quit());
   app.on('will-quit', () => {
+    installUpdate(false);
     if (bonjour) bonjour.destroy();
     if (server) server.stop();
   });

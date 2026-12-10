@@ -24,6 +24,7 @@ import app.lantaw.core.Protocol
 import app.lantaw.core.SignalingServer
 import app.lantaw.core.TvAddress
 import app.lantaw.core.localIpAddress
+import app.lantaw.update.Updater
 import com.google.zxing.BarcodeFormat
 import com.google.zxing.qrcode.QRCodeWriter
 import org.webrtc.EglBase
@@ -89,6 +90,11 @@ class MainActivity : Activity() {
         super.onStart()
         startServer()
         main.post(tick)
+        // Never over a lesson: only while waiting for a phone.
+        Updater(this, "Lantaw-TV.apk", Updater.Texts(
+                R.string.update_title, R.string.update_message, R.string.update_now,
+                R.string.update_later, R.string.update_downloading, R.string.update_failed, R.string.update_allow,
+            )).check { senderName == null }
     }
 
     override fun onStop() {

@@ -13,8 +13,8 @@ android {
         applicationId = "com.engrpanda.lantaw.phone"
         minSdk = 24
         targetSdk = 35
-        versionCode = 8
-        versionName = "2.1.0"
+        versionCode = 9
+        versionName = "2.2.0"
     }
 
     // The release key lives outside the project so it can never be committed.

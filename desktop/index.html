@@ -44,6 +44,7 @@
       <p>Open Lantaw on your phone<br>and tap this computer, or scan this</p>
     </div>
   </div>
+  <p id="update" hidden><span id="updateText"></span> <button id="updateNow" type="button">Restart now</button></p>
   <div class="options">
     <button id="full" type="button">Full screen (F11)</button>
     <label><input id="onTop" type="checkbox"> Keep on top</label>
@@ -52,7 +53,7 @@
 </div>
 
 <div id="viewer" hidden>
-  <video id="video" autoplay muted playsinline></video>
+  <video id="video" autoplay playsinline></video>
   <canvas id="board"></canvas>
   <div id="tools">
     <button id="viewerFull" type="button">Full screen</button>

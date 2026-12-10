@@ -3,6 +3,7 @@ package app.lantaw.sender
 import android.content.Context
 import android.content.Intent
 import android.hardware.display.DisplayManager
+import android.os.Build
 import android.media.projection.MediaProjection
 import android.os.Handler
 import android.os.Looper
@@ -10,6 +11,8 @@ import android.util.DisplayMetrics
 import android.util.Log
 import android.view.Display
 import app.lantaw.core.Message
+import org.webrtc.AudioSource
+import org.webrtc.AudioTrack
 import org.webrtc.CapturerObserver
 import org.webrtc.DataChannel
 import org.webrtc.DefaultVideoEncoderFactory
@@ -34,7 +37,8 @@ import kotlin.math.max
 import kotlin.math.roundToInt
 
 /**
- * Captures the screen and sends it over WebRTC. The capture lasts as long as this
+ * Captures the screen (and, when allowed, the phone's sound) and sends it over
+ * WebRTC. The capture lasts as long as this
  * object; [connect] can be called again to reconnect without asking the user again.
  *
  * Call from the main thread. [send] and [onConnection] are called from WebRTC threads.
@@ -50,6 +54,9 @@ class ScreenStream(
     private val textureHelper: SurfaceTextureHelper
     private val track: VideoTrack
     private val source: VideoSource
+    private val sound: PhoneSound?
+    private var soundSource: AudioSource? = null
+    private var soundTrack: AudioTrack? = null
     /** While set, the camera's picture is sent instead of the screen's. */
     @Volatile private var camera: DocumentCamera? = null
     private var connection: PeerConnection? = null
@@ -80,7 +87,13 @@ class ScreenStream(
             PeerConnectionFactory.InitializationOptions.builder(context.applicationContext)
                 .createInitializationOptions(),
         )
+        sound = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q && PhoneSound.allowed(context)) {
+            PhoneSound(context)
+        } else {
+            null
+        }
         factory = PeerConnectionFactory.builder()
+            .apply { sound?.let { setAudioDeviceModule(it.module) } }
             // Hardware H.264, baseline profile: the widest TV decoder support.
             .setVideoEncoderFactory(DefaultVideoEncoderFactory(egl.eglBaseContext, true, false))
             .createPeerConnectionFactory()
@@ -94,6 +107,16 @@ class ScreenStream(
         size = captureSize()
         capturer.startCapture(size.first, size.second, FPS)
         track = factory.createVideoTrack("screen", source)
+        if (sound != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            capturer.mediaProjection?.let { sound.start(it) }
+            // This is music and video, not a phone call: leave it as it is.
+            val untouched = MediaConstraints()
+            for (filter in VOICE_FILTERS) {
+                untouched.mandatory.add(MediaConstraints.KeyValuePair(filter, "false"))
+            }
+            soundSource = factory.createAudioSource(untouched)
+            soundTrack = factory.createAudioTrack("sound", soundSource)
+        }
     }
 
     /** Starts a new connection and produces an offer for the TV. */
@@ -106,11 +129,18 @@ class ScreenStream(
         connection = pc
         main.postDelayed(keepSending, STILL_FRAME_MS)
 
-        val transceiver = pc.addTransceiver(
-            track,
-            RtpTransceiver.RtpTransceiverInit(RtpTransceiver.RtpTransceiverDirection.SEND_ONLY),
+        // Picture and sound share one stream, so the receiver plays them together.
+        val sendOnly = RtpTransceiver.RtpTransceiverInit(
+            RtpTransceiver.RtpTransceiverDirection.SEND_ONLY, listOf(STREAM),
         )
+        val transceiver = pc.addTransceiver(track, sendOnly)
         preferH264(transceiver)
+        soundTrack?.let { audio ->
+            val sender = pc.addTransceiver(audio, sendOnly).sender
+            val parameters = sender.parameters
+            parameters.encodings.forEach { it.maxBitrateBps = SOUND_BITRATE }
+            sender.parameters = parameters
+        }
         val sender = transceiver.sender
         val parameters = sender.parameters
         // When Wi-Fi is weak, lower both resolution and frame rate.
@@ -195,8 +225,11 @@ class ScreenStream(
         capturer.stopCapture()
         capturer.dispose()
         track.dispose()
+        soundTrack?.dispose()
+        soundSource?.dispose()
         textureHelper.dispose()
         factory.dispose()
+        if (sound != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) sound.release()
         egl.release()
     }
 
@@ -271,5 +304,9 @@ class ScreenStream(
         const val STILL_FRAME_MS = 500L
         const val MAX_SIDE = 1920
         const val MAX_BITRATE = 8_000_000
+        const val SOUND_BITRATE = 96_000
+        const val STREAM = "lantaw"
+        val VOICE_FILTERS =
+            listOf("googEchoCancellation", "googAutoGainControl", "googNoiseSuppression", "googHighpassFilter")
     }
 }

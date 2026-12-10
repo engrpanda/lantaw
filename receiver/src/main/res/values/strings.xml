@@ -15,4 +15,11 @@
     <string name="keep_watching">Keep watching</string>
     <string name="press_ok">Press OK to disconnect</string>
     <string name="qr_description">QR code to connect your phone</string>
+    <string name="update_title">New version</string>
+    <string name="update_message">Lantaw %1$s is ready. Update now? It takes about a minute.</string>
+    <string name="update_now">Update</string>
+    <string name="update_later">Later</string>
+    <string name="update_downloading">Downloading… %1$d%%</string>
+    <string name="update_allow">First, Android needs your OK. On the next screen, turn on \"Allow from this source\", then press Back.</string>
+    <string name="update_failed">Couldn\'t update. Check the internet and try again.</string>
 </resources>

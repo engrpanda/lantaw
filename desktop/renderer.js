@@ -45,7 +45,9 @@ window.lantaw.onSignal(async (message) => {
     }
   };
   pc.ontrack = (event) => {
-    video.srcObject = event.streams[0] || new MediaStream([event.track]);
+    // Called once for the picture and once for the sound, with the same stream.
+    const stream = event.streams[0] || new MediaStream([event.track]);
+    if (video.srcObject !== stream) video.srcObject = stream;
   };
   pc.onconnectionstatechange = () => {
     if (peer === pc && pc.connectionState === 'failed') window.lantaw.disconnect();
@@ -106,6 +108,13 @@ document.addEventListener('keydown', (event) => {
   if (event.key === 'F11') window.lantaw.fullscreen();
   if (event.key === 'Escape') window.lantaw.fullscreen(false);
 });
+
+// Shown only on the start screen, so it never interrupts a lesson.
+window.lantaw.onUpdate((version) => {
+  $('updateText').textContent = `Version ${version} is ready. It installs when you close Lantaw.`;
+  $('update').hidden = false;
+});
+$('updateNow').onclick = () => window.lantaw.updateNow();
 
 window.lantaw.autostart().then((enabled) => {
   if (enabled === null) return;

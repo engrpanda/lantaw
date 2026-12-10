@@ -1,6 +1,7 @@
 package app.lantaw.receiver
 
 import android.content.Context
+import android.media.AudioAttributes
 import android.util.Log
 import app.lantaw.core.Message
 import org.webrtc.DataChannel
@@ -16,9 +17,10 @@ import org.webrtc.SdpObserver
 import org.webrtc.SessionDescription
 import org.webrtc.VideoSink
 import org.webrtc.VideoTrack
+import org.webrtc.audio.JavaAudioDeviceModule
 
 /**
- * Receives one video stream. All methods must be called on the main thread;
+ * Receives the phone's picture and sound. All methods must be called on the main thread;
  * [send] and [onVideoFailed] may be called from WebRTC threads.
  */
 class TvPeer(
@@ -29,6 +31,7 @@ class TvPeer(
     private val onVideoFailed: () -> Unit,
 ) {
     private val factory: PeerConnectionFactory
+    private val speaker: JavaAudioDeviceModule
     private var connection: PeerConnection? = null
     private val pendingCandidates = mutableListOf<IceCandidate>()
     private var remoteSet = false
@@ -38,7 +41,17 @@ class TvPeer(
             PeerConnectionFactory.InitializationOptions.builder(context.applicationContext)
                 .createInitializationOptions(),
         )
+        // Played like a film, so the TV's normal volume buttons work.
+        speaker = JavaAudioDeviceModule.builder(context.applicationContext)
+            .setAudioAttributes(
+                AudioAttributes.Builder()
+                    .setUsage(AudioAttributes.USAGE_MEDIA)
+                    .setContentType(AudioAttributes.CONTENT_TYPE_MOVIE)
+                    .build(),
+            )
+            .createAudioDeviceModule()
         factory = PeerConnectionFactory.builder()
+            .setAudioDeviceModule(speaker)
             .setVideoDecoderFactory(DefaultVideoDecoderFactory(egl.eglBaseContext))
             .createPeerConnectionFactory()
     }
@@ -76,6 +89,7 @@ class TvPeer(
     fun release() {
         close()
         factory.dispose()
+        speaker.release()
     }
 
     private fun answer(pc: PeerConnection) {
