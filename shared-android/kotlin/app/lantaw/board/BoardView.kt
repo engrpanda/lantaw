@@ -1,6 +1,8 @@
 package app.lantaw.board
 
 import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
@@ -9,6 +11,7 @@ import android.graphics.PorterDuff
 import android.graphics.PorterDuffXfermode
 import android.graphics.RectF
 import android.util.AttributeSet
+import android.util.Base64
 import android.view.View
 import app.lantaw.core.BoardState
 import app.lantaw.core.Paper
@@ -45,6 +48,8 @@ class BoardView @JvmOverloads constructor(context: Context, attrs: AttributeSet?
     }
     private val eraser = PorterDuffXfermode(PorterDuff.Mode.CLEAR)
     private val path = Path()
+    private val area = RectF()
+    private val smooth = Paint(Paint.FILTER_BITMAP_FLAG)
 
     /** Keeps a running timer moving. */
     private val tick = Runnable { invalidate() }
@@ -72,13 +77,59 @@ class BoardView @JvmOverloads constructor(context: Context, attrs: AttributeSet?
         } else if (state.shown) {
             if (state.paper != Paper.NONE) {
                 canvas.drawColor(Color.BLACK)
-                drawPaper(canvas)
+                if (state.paper == Paper.SLIDE) drawSlide(canvas) else drawPaper(canvas)
             }
             drawStrokes(canvas)
             drawPageNumber(canvas)
+            drawShade(canvas)
+            drawSpotlight(canvas)
             drawLaser(canvas)
         }
         drawTimer(canvas)
+    }
+
+    /** The slide picture, decoded once each time it changes. */
+    private var slideData: String? = null
+    private var slide: Bitmap? = null
+
+    private fun drawSlide(canvas: Canvas) {
+        val data = state.image
+        if (data !== slideData) {
+            slideData = data
+            slide = data?.let {
+                try {
+                    val bytes = Base64.decode(it, Base64.DEFAULT)
+                    BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
+                } catch (e: IllegalArgumentException) {
+                    null
+                }
+            }
+        }
+        val picture = slide ?: return
+        val scale = minOf(board.width() / picture.width, board.height() / picture.height)
+        val w = picture.width * scale
+        val h = picture.height * scale
+        area.set(board.centerX() - w / 2, board.centerY() - h / 2, board.centerX() + w / 2, board.centerY() + h / 2)
+        canvas.drawBitmap(picture, null, area, smooth)
+    }
+
+    /** Covers the page below the point the teacher has revealed. */
+    private fun drawShade(canvas: Canvas) {
+        val reveal = state.reveal ?: return
+        fill.color = Color.rgb(13, 43, 69)
+        canvas.drawRect(board.left, board.top + reveal * board.height(), board.right, board.bottom, fill)
+    }
+
+    /** Darkens everything except a circle. */
+    private fun drawSpotlight(canvas: Canvas) {
+        val (x, y) = state.spot ?: return
+        path.rewind()
+        path.fillType = Path.FillType.EVEN_ODD
+        path.addRect(0f, 0f, width.toFloat(), height.toFloat(), Path.Direction.CW)
+        path.addCircle(board.left + x * board.width(), board.top + y * board.height(), board.width() / 7, Path.Direction.CW)
+        fill.color = Color.argb(220, 0, 0, 0)
+        canvas.drawPath(path, fill)
+        path.fillType = Path.FillType.WINDING
     }
 
     private fun drawPaper(canvas: Canvas) {
@@ -87,7 +138,7 @@ class BoardView @JvmOverloads constructor(context: Context, attrs: AttributeSet?
         val w = board.width()
         line.xfermode = null
         when (state.paper) {
-            Paper.BLANK, Paper.NONE -> Unit
+            Paper.BLANK, Paper.NONE, Paper.SLIDE -> Unit
             Paper.GRID -> squares(canvas, 16, 0)
             Paper.GRAPH -> squares(canvas, 48, 4)
             Paper.LINES -> {
@@ -159,7 +210,8 @@ class BoardView @JvmOverloads constructor(context: Context, attrs: AttributeSet?
     }
 
     private fun drawPageNumber(canvas: Canvas) {
-        if (state.pageCount < 2) return
+        // Never over a file: it would cover the teacher's own page.
+        if (state.pageCount < 2 || state.paper == Paper.SLIDE) return
         text.color = Color.rgb(110, 120, 130)
         text.textSize = board.width() / 45
         canvas.drawText(

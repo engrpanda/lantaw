@@ -14,13 +14,27 @@ import org.json.JSONObject
  *   {"type":"board","op":"laser","on":true,"x":0.5,"y":0.5}
  *   {"type":"board","op":"timer","mode":"down","seconds":300}  or "up", or "off"
  *   {"type":"board","op":"blank","on":true}                "Eyes on me"
+ *   {"type":"board","op":"image","part":0,"parts":3,"data":"..."}   the picture on a
+ *                                       "slide" page: a JPEG as base64, in pieces
+ *   {"type":"board","op":"spot","on":true,"x":0.5,"y":0.5}    spotlight
+ *   {"type":"board","op":"shade","on":true,"reveal":0.3}      hide below this height
  *
  * Positions run from 0 to 1 across a 16:9 board.
  * The browser version of the drawing rules is sender/src/main/assets/web/board.js.
  */
 
-/** [NONE] means no paper: only the ink, over the video. Used on the document camera. */
-enum class Paper(val wire: String) { BLANK("blank"), GRID("grid"), LINES("lines"), GRAPH("graph"), NONE("none") }
+/**
+ * [NONE] means no paper: only the ink, over the video (document camera).
+ * [SLIDE] is a page of a file the teacher is presenting.
+ */
+enum class Paper(val wire: String) {
+    BLANK("blank"), GRID("grid"), LINES("lines"), GRAPH("graph"), NONE("none"), SLIDE("slide");
+
+    companion object {
+        /** The ones a teacher can pick for the whiteboard. */
+        val CHOICES = listOf(BLANK, GRID, LINES, GRAPH)
+    }
+}
 
 enum class Tool(val wire: String) { PEN("pen"), HIGHLIGHTER("mark"), ERASER("erase") }
 
@@ -47,6 +61,19 @@ class BoardState(private val clock: () -> Long = System::currentTimeMillis) {
     var laser: Pair<Float, Float>? = null
         private set
 
+    /** The current slide as a base64 JPEG, once all its pieces have arrived. */
+    var image: String? = null
+        private set
+    private val incoming = StringBuilder()
+
+    /** Centre of the spotlight as x, y, or null when it is off. */
+    var spot: Pair<Float, Float>? = null
+        private set
+
+    /** How far down the page is uncovered, 0 to 1, or null when there is no shade. */
+    var reveal: Float? = null
+        private set
+
     /** "down", "up" or null. */
     var timerMode: String? = null
         private set
@@ -70,6 +97,10 @@ class BoardState(private val clock: () -> Long = System::currentTimeMillis) {
         pointCount = 0
         laser = null
         timerMode = null
+        image = null
+        incoming.setLength(0)
+        spot = null
+        reveal = null
     }
 
     /** Anything unknown or malformed is ignored. */
@@ -85,8 +116,22 @@ class BoardState(private val clock: () -> Long = System::currentTimeMillis) {
                     pageCount = j.getInt("of")
                     strokes.clear()
                     pointCount = 0
+                    image = null
+                    incoming.setLength(0)
                 }
                 "draw" -> draw(j)
+                "image" -> {
+                    if (j.getInt("part") == 0) incoming.setLength(0)
+                    val data = j.getString("data")
+                    if (incoming.length + data.length <= MAX_IMAGE_CHARS) incoming.append(data)
+                    if (j.getInt("part") == j.getInt("parts") - 1) {
+                        image = incoming.toString()
+                        incoming.setLength(0)
+                    }
+                }
+                "spot" -> spot =
+                    if (j.getBoolean("on")) j.getDouble("x").toFloat() to j.getDouble("y").toFloat() else null
+                "shade" -> reveal = if (j.getBoolean("on")) j.getDouble("reveal").toFloat() else null
                 "laser" -> laser =
                     if (j.getBoolean("on")) j.getDouble("x").toFloat() to j.getDouble("y").toFloat() else null
                 "timer" -> {
@@ -117,6 +162,7 @@ class BoardState(private val clock: () -> Long = System::currentTimeMillis) {
 
     private companion object {
         const val MAX_POINTS = 100_000
+        const val MAX_IMAGE_CHARS = 4_000_000
     }
 }
 
@@ -127,6 +173,8 @@ class BoardState(private val clock: () -> Long = System::currentTimeMillis) {
 class Lesson(private val clock: () -> Long = System::currentTimeMillis) {
     private class Page(var paper: Paper = Paper.BLANK) {
         val strokes = ArrayList<Stroke>()
+        /** For a page of a presented file: its picture. */
+        var image = ""
     }
 
     private val pages = arrayListOf(Page())
@@ -143,7 +191,21 @@ class Lesson(private val clock: () -> Long = System::currentTimeMillis) {
     private val cameraPage = Page(Paper.NONE)
     private var onCamera = false
 
-    private val current get() = if (onCamera) cameraPage else pages[index]
+    /** The file being presented: the marks on each page, and the page on screen. */
+    private val slideMarks = HashMap<Int, Page>()
+    private var slide = 0
+    private var slideCount = 0
+    private var slideImage = ""
+    /** Marked pages of files presented earlier, kept for the notes. */
+    private val keptSlides = ArrayList<Page>()
+    private val presenting get() = slideCount > 0
+
+    private val current
+        get() = when {
+            onCamera -> cameraPage
+            presenting -> slideMarks.getOrPut(slide) { Page(Paper.SLIDE) }
+            else -> pages[index]
+        }
 
     init {
         state.apply(pageMessage())
@@ -197,16 +259,63 @@ class Lesson(private val clock: () -> Long = System::currentTimeMillis) {
     }
 
     fun nextPaper() {
-        if (onCamera) return
-        val papers = Paper.entries - Paper.NONE
-        current.paper = papers[(papers.indexOf(current.paper) + 1) % papers.size]
+        if (onCamera || presenting) return
+        current.paper = Paper.CHOICES[(Paper.CHOICES.indexOf(current.paper) + 1) % Paper.CHOICES.size]
         redraw()
     }
+
+    /** Puts page [number] (from 1) of a file on the screen. [jpeg] is base64. */
+    fun showSlide(number: Int, count: Int, jpeg: String) {
+        end()
+        slide = number
+        slideCount = count
+        slideImage = jpeg
+        current.image = jpeg
+        redraw()
+    }
+
+    /**
+     * Back to the whiteboard. With [forget], the file is finished with: its marked
+     * pages are only kept for the notes.
+     */
+    fun leaveSlides(forget: Boolean) {
+        end()
+        if (forget) {
+            keptSlides.addAll(markedSlides())
+            slideMarks.clear()
+        }
+        if (!presenting) return
+        slideCount = 0
+        slideImage = ""
+        redraw()
+    }
+
+    /**
+     * Everything worth taking home: the whiteboard pages that have drawing on
+     * them, then the pages of files the teacher marked. Each is ready to draw.
+     */
+    fun notes(): List<BoardState> = (pages.filter { it.strokes.isNotEmpty() } + keptSlides + markedSlides()).map { page ->
+        BoardState(clock).also { state ->
+            state.apply(message("page").put("paper", page.paper.wire).put("n", 1).put("of", 1).toString())
+            messagesFor(page, page.image).forEach { state.apply(it) }
+            state.apply(message("show").put("on", true).toString())
+        }
+    }
+
+    private fun markedSlides() = slideMarks.toSortedMap().values.filter { it.strokes.isNotEmpty() }
+
+    fun spotlight(x: Float, y: Float) = emit(message("spot").put("on", true).put("x", round(x)).put("y", round(y)))
+
+    fun spotlightOff() = emit(message("spot").put("on", false))
+
+    fun shade(reveal: Float) = emit(message("shade").put("on", true).put("reveal", round(reveal)))
+
+    fun shadeOff() = emit(message("shade").put("on", false))
 
     /** Moves to the page before or after; going past the last one adds a page. */
     fun turn(forward: Boolean) {
         end()
-        if (onCamera) return
+        if (onCamera || presenting) return
         if (forward) {
             if (index == pages.lastIndex) {
                 // An empty last page is already a new page.
@@ -238,6 +347,10 @@ class Lesson(private val clock: () -> Long = System::currentTimeMillis) {
         state.timerMode?.let {
             messages.add(message("timer").put("mode", it).put("seconds", state.timerValue()).toString())
         }
+        state.spot?.let { (x, y) ->
+            messages.add(message("spot").put("on", true).put("x", round(x)).put("y", round(y)).toString())
+        }
+        state.reveal?.let { messages.add(message("shade").put("on", true).put("reveal", round(it)).toString()) }
         messages.add(message("blank").put("on", state.blank).toString())
         messages.add(message("show").put("on", state.shown).toString())
         return messages
@@ -252,8 +365,19 @@ class Lesson(private val clock: () -> Long = System::currentTimeMillis) {
 
     /** The current page, in pieces small enough for any receiver. */
     private fun pageMessages(): List<String> {
-        val messages = arrayListOf(pageMessage())
-        for (stroke in current.strokes) {
+        return listOf(pageMessage()) + messagesFor(current, slideImage)
+    }
+
+    /** The picture and the drawing on a page. */
+    private fun messagesFor(page: Page, image: String): List<String> {
+        val messages = ArrayList<String>()
+        if (page.paper == Paper.SLIDE) {
+            val pieces = image.chunked(IMAGE_CHARS_PER_MESSAGE)
+            pieces.forEachIndexed { part, data ->
+                messages.add(message("image").put("part", part).put("parts", pieces.size).put("data", data).toString())
+            }
+        }
+        for (stroke in page.strokes) {
             for (piece in stroke.points.chunked(POINTS_PER_MESSAGE * 2)) {
                 messages.add(drawMessage(stroke, piece).toString())
             }
@@ -261,8 +385,14 @@ class Lesson(private val clock: () -> Long = System::currentTimeMillis) {
         return messages
     }
 
-    private fun pageMessage() = message("page").put("paper", current.paper.wire)
-        .put("n", if (onCamera) 1 else index + 1).put("of", if (onCamera) 1 else pages.size).toString()
+    private fun pageMessage(): String {
+        val (number, count) = when {
+            onCamera -> 1 to 1
+            presenting -> slide to slideCount
+            else -> index + 1 to pages.size
+        }
+        return message("page").put("paper", current.paper.wire).put("n", number).put("of", count).toString()
+    }
 
     private fun drawMessage(stroke: Stroke, points: List<Float>): JSONObject {
         val array = JSONArray()
@@ -283,5 +413,6 @@ class Lesson(private val clock: () -> Long = System::currentTimeMillis) {
 
     private companion object {
         const val POINTS_PER_MESSAGE = 400
+        const val IMAGE_CHARS_PER_MESSAGE = 48_000
     }
 }

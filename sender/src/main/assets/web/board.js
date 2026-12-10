@@ -10,6 +10,7 @@ function LantawBoard(canvas) {
   'use strict';
 
   var MAX_POINTS = 100000;
+  var MAX_IMAGE_CHARS = 4000000;
   var ink = document.createElement('canvas'); /* its own layer, so the eraser leaves the paper */
   var state;
   var width = 0;
@@ -22,7 +23,10 @@ function LantawBoard(canvas) {
   var tickTimer = null;
 
   function fresh() {
-    return { shown: false, blank: false, paper: 'blank', page: 1, pages: 1, strokes: [], points: 0, laser: null, timer: null };
+    return {
+      shown: false, blank: false, paper: 'blank', page: 1, pages: 1, strokes: [], points: 0,
+      laser: null, timer: null, slide: null, incoming: '', spot: null, reveal: null
+    };
   }
 
   function apply(m) {
@@ -36,6 +40,21 @@ function LantawBoard(canvas) {
       state.pages = m.of;
       state.strokes = [];
       state.points = 0;
+      state.slide = null;
+      state.incoming = '';
+    } else if (m.op === 'image') {
+      if (m.part === 0) { state.incoming = ''; }
+      if (state.incoming.length + m.data.length <= MAX_IMAGE_CHARS) { state.incoming += m.data; }
+      if (m.part === m.parts - 1) {
+        state.slide = new window.Image();
+        state.slide.onload = soon;
+        state.slide.src = 'data:image/jpeg;base64,' + state.incoming;
+        state.incoming = '';
+      }
+    } else if (m.op === 'spot') {
+      state.spot = m.on ? { x: m.x, y: m.y } : null;
+    } else if (m.op === 'shade') {
+      state.reveal = m.on ? m.reveal : null;
     } else if (m.op === 'draw' && m.points && state.points + m.points.length / 2 <= MAX_POINTS) {
       var stroke = state.strokes[state.strokes.length - 1];
       if (!stroke || stroke.id !== m.id) {
@@ -89,12 +108,15 @@ function LantawBoard(canvas) {
       if (state.paper !== 'none') {
         g.fillStyle = '#000';
         g.fillRect(0, 0, width, height);
-        paper(g);
+        if (state.paper === 'slide') { slide(g); } else { paper(g); }
       }
       strokes(g);
-      if (state.pages > 1) {
+      /* Never over a file: it would cover the teacher's own page. */
+      if (state.pages > 1 && state.paper !== 'slide') {
         text(g, state.page + ' / ' + state.pages, left + boardWidth * 0.945, top + boardHeight * 0.965, boardWidth / 45, '#6E7882');
       }
+      shade(g);
+      spotlight(g);
       laser(g);
     }
     if (state.timer) {
@@ -118,6 +140,33 @@ function LantawBoard(canvas) {
     g.moveTo(x1, y1);
     g.lineTo(x2, y2);
     g.stroke();
+  }
+
+  function slide(g) {
+    var picture = state.slide;
+    if (!picture || !picture.width) { return; }
+    var scale = Math.min(boardWidth / picture.width, boardHeight / picture.height);
+    var w = picture.width * scale;
+    var h = picture.height * scale;
+    g.drawImage(picture, left + (boardWidth - w) / 2, top + (boardHeight - h) / 2, w, h);
+  }
+
+  /* Covers the page below the point the teacher has revealed. */
+  function shade(g) {
+    if (state.reveal === null) { return; }
+    g.fillStyle = '#0D2B45';
+    g.fillRect(left, top + state.reveal * boardHeight, boardWidth, (1 - state.reveal) * boardHeight);
+  }
+
+  /* Darkens everything except a circle. */
+  function spotlight(g) {
+    if (!state.spot) { return; }
+    g.fillStyle = 'rgba(0, 0, 0, 0.86)';
+    g.beginPath();
+    g.rect(0, 0, width, height);
+    /* Drawn the other way round, so it makes a hole. */
+    g.arc(left + state.spot.x * boardWidth, top + state.spot.y * boardHeight, boardWidth / 7, 0, Math.PI * 2, true);
+    g.fill();
   }
 
   function paper(g) {

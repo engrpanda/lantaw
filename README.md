@@ -8,7 +8,7 @@ No Chromecast. No account. No internet needed.
 By [**engrpanda**](https://engrpanda.github.io/)
 
 [![License: MIT](https://img.shields.io/badge/license-MIT-FFB300.svg)](LICENSE)
-![Version](https://img.shields.io/badge/version-2.0.0-0D2B45.svg)
+![Version](https://img.shields.io/badge/version-2.1.0-0D2B45.svg)
 ![Platform](https://img.shields.io/badge/sender-Android%207%2B-3DDC84.svg)
 ![Kotlin](https://img.shields.io/badge/Kotlin-2.0-7F52FF.svg)
 
@@ -120,6 +120,13 @@ While casting to the TV app, a web browser or Lantaw Desktop, tap **Classroom to
 - **Document camera** (its own button): the phone's camera shows a book or worksheet.
   Freeze, zoom, rotate and draw on it.
 
+- **Present a file** (its own button): open a PDF or photos. The TV shows the page;
+  the phone shows what comes next and works as the clicker (the volume buttons work
+  too). Draw on pages, use a **spotlight**, or a **shade** to reveal line by line.
+- **Save and share notes**: your whiteboard and marked-up pages become one PDF. The TV
+  shows a QR code, and students on the same Wi-Fi scan it to download the notes from
+  your phone. You can save a copy too.
+
 No Wi-Fi in the classroom? Tap **No Wi-Fi here?** to use the phone's hotspot.
 
 The screen draws these itself, so they stay sharp. They are not available in the
@@ -224,7 +231,8 @@ npm run dist    # package it for this computer
 | 1.4 | Automatic TV discovery (mDNS and SSDP) | ✅ Done |
 | 1.5 | Desktop receiver app | ✅ Windows. Linux and macOS not built yet |
 | 2.0 | Classroom tools: document camera, whiteboard, pen, pointer, timer, hotspot help | ✅ Done |
-| 2.1+ | Presenting files, student polls | Planned |
+| 2.1 | Present PDFs and photos, spotlight, shade, save and share notes | ✅ Done |
+| 2.2 | Student phones join: polls and quizzes | Planned |
 
 Sound is not cast yet; it plays on the phone. The full plan is in the
 [project summary](Lantaw%20-%20Project%20Summary.txt).

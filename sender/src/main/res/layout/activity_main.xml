@@ -182,6 +182,18 @@
                 android:visibility="gone" />
 
             <Button
+                android:id="@+id/present"
+                style="@style/BigButton"
+                android:text="@string/present_file"
+                android:visibility="gone" />
+
+            <Button
+                android:id="@+id/notes"
+                style="@style/BigButton"
+                android:text="@string/share_notes"
+                android:visibility="gone" />
+
+            <Button
                 android:id="@+id/stop"
                 style="@style/BigButton"
                 android:text="@string/stop" />

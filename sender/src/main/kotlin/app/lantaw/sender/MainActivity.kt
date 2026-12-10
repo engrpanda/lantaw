@@ -2,6 +2,7 @@ package app.lantaw.sender
 
 import android.Manifest
 import android.content.ActivityNotFoundException
+import android.content.ClipData
 import android.provider.Settings
 import android.app.AlertDialog
 import android.content.Intent
@@ -48,6 +49,17 @@ class MainActivity : ComponentActivity() {
             askToShare(CastTarget(link.tvName, link.address, Credential(AuthMethod.QR, link.token)))
         }
     }
+
+    private val filePicker =
+        registerForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { files ->
+            Classroom.lesson.setBlank(false)
+            if (files.isEmpty() || !Classroom.connected) return@registerForActivityResult
+            val clip = ClipData.newRawUri("", files.first())
+            files.drop(1).forEach { clip.addItem(ClipData.Item(it)) }
+            val intent = Intent(this, PresentActivity::class.java).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            intent.clipData = clip
+            startActivity(intent)
+        }
 
     private val cameraPermission =
         registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
@@ -101,6 +113,12 @@ class MainActivity : ComponentActivity() {
                 cameraPermission.launch(Manifest.permission.CAMERA)
             }
         }
+        button(R.id.present).setOnClickListener {
+            // Keeps the teacher's list of files off the TV while choosing one.
+            Classroom.lesson.setBlank(true)
+            filePicker.launch(arrayOf("application/pdf", "image/*"))
+        }
+        button(R.id.notes).setOnClickListener { startActivity(Intent(this, NotesActivity::class.java)) }
         button(R.id.no_wifi).setOnClickListener { showHotspotHelp() }
         button(R.id.back).setOnClickListener { CastState.current = CastState.Idle }
         button(R.id.try_again).setOnClickListener { tryAgain() }
@@ -141,6 +159,8 @@ class MainActivity : ComponentActivity() {
         val tools = if (casting && Classroom.connected) View.VISIBLE else View.GONE
         button(R.id.classroom).visibility = tools
         button(R.id.document_camera).visibility = tools
+        button(R.id.present).visibility = tools
+        button(R.id.notes).visibility = tools
         button(R.id.try_again).visibility = if (failed) View.VISIBLE else View.GONE
         button(R.id.back).visibility = if (failed) View.VISIBLE else View.GONE
         view<TextView>(R.id.session_text).text = when (state) {

@@ -99,4 +99,26 @@
     <string name="no_wifi_here">No Wi-Fi here?</string>
     <string name="open_settings">Open settings</string>
     <string name="hotspot_text">Use your phone\'s hotspot instead. Lantaw works without internet.\n\n1. Turn on <b>Hotspot</b> in your phone\'s settings.\n2. On the TV or computer, join that Wi-Fi.\n3. Come back to Lantaw and connect.\n\nTip: turn off mobile data so the TV does not use it.</string>
+    <string name="present_file">Present a file</string>
+    <string name="opening">Opening…</string>
+    <string name="up_next">Coming next</string>
+    <string name="last_page">Last page</string>
+    <string name="next_slide">Next &gt;</string>
+    <string name="spotlight">Spotlight</string>
+    <string name="shade">Shade</string>
+    <string name="file_failed">Couldn\'t open that file. Try a PDF or a photo. PDFs with a password don\'t work.</string>
+    <string name="share_notes">Save and share notes</string>
+    <string name="no_notes">Nothing to save yet. Draw on the whiteboard or on a page first.</string>
+    <string name="making_notes">Making your notes…</string>
+    <string name="notes_scan">%1$s ready.\nStudents: scan the code with your phone camera.\nKeep this screen open until everyone has the notes.</string>
+    <string name="notes_no_network">%1$s ready, but this phone is not on Wi-Fi, so students can\'t download them. You can still save them.</string>
+    <plurals name="pages">
+        <item quantity="one">%d page</item>
+        <item quantity="other">%d pages</item>
+    </plurals>
+    <string name="save_to_phone">Save to my phone</string>
+    <string name="notes_saved">Notes saved.</string>
+    <string name="notes_not_saved">Couldn\'t save the notes.</string>
+    <string name="poster_title">Scan to get today\'s notes</string>
+    <string name="poster_wifi">Join the same Wi-Fi as the teacher</string>
 </resources>

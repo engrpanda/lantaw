@@ -39,6 +39,9 @@ object Classroom {
     fun end() {
         disconnect()
         lesson.overCamera(false)
+        lesson.leaveSlides(forget = true)
+        lesson.spotlightOff()
+        lesson.shadeOff()
         lesson.show(false)
         lesson.setBlank(false)
         lesson.stopTimer()

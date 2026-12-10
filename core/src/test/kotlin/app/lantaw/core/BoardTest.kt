@@ -109,6 +109,54 @@ class BoardTest {
     }
 
     @Test
+    fun `slides arrive whole and keep their own marks`() {
+        val picture = "abcdefgh".repeat(30_000)
+        val sizes = ArrayList<Int>()
+        lesson.send = {
+            sizes.add(it.length)
+            screen.apply(it)
+        }
+        scribble() // on the whiteboard
+        lesson.showSlide(1, 3, picture)
+        assertEquals(Paper.SLIDE, screen.paper)
+        assertEquals(picture, screen.image)
+        assertEquals(0, screen.strokes.size)
+        assertTrue(sizes.all { it < 64 * 1024 })
+
+        scribble()
+        lesson.showSlide(2, 3, "second")
+        assertEquals("second", screen.image)
+        assertEquals(0, screen.strokes.size)
+        lesson.showSlide(1, 3, picture)
+        assertEquals(1, screen.strokes.size)
+
+        // A screen that reconnects gets the slide again.
+        val late = BoardState { now }
+        lesson.snapshot().forEach { late.apply(it) }
+        assertEquals(picture, late.image)
+        assertEquals(1, late.strokes.size)
+
+        lesson.leaveSlides(forget = true)
+        assertNull(screen.image)
+        assertEquals(1, screen.strokes.size) // the whiteboard, untouched
+    }
+
+    @Test
+    fun `spotlight and shade turn on and off, and survive reconnecting`() {
+        lesson.spotlight(0.25f, 0.75f)
+        lesson.shade(0.4f)
+        val late = BoardState { now }
+        lesson.snapshot().forEach { late.apply(it) }
+        assertEquals(0.25f, late.spot!!.first, 0.001f)
+        assertEquals(0.4f, late.reveal!!, 0.001f)
+
+        lesson.spotlightOff()
+        lesson.shadeOff()
+        assertNull(screen.spot)
+        assertNull(screen.reveal)
+    }
+
+    @Test
     fun `nonsense is ignored`() {
         screen.apply("not json")
         screen.apply("""{"type":"board","op":"draw"}""")
