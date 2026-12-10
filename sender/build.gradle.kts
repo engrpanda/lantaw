@@ -1,3 +1,5 @@
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
@@ -13,6 +15,20 @@ android {
         targetSdk = 35
         versionCode = 4
         versionName = "1.3.0"
+    }
+
+    // The release key lives outside the project so it can never be committed.
+    // Without it, release builds are left unsigned.
+    val signing = file(System.getProperty("user.home") + "/.lantaw/signing.properties")
+    if (signing.exists()) {
+        val keys = Properties().apply { signing.inputStream().use { load(it) } }
+        signingConfigs.create("release") {
+            storeFile = file(keys.getProperty("storeFile"))
+            storePassword = keys.getProperty("storePassword")
+            keyAlias = keys.getProperty("keyAlias")
+            keyPassword = keys.getProperty("keyPassword")
+        }
+        buildTypes.getByName("release").signingConfig = signingConfigs.getByName("release")
     }
 
     compileOptions {

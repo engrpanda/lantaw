@@ -14,6 +14,9 @@ By [**engrpanda**](https://engrpanda.github.io/)
 ![Platform](https://img.shields.io/badge/sender-Android%207%2B-3DDC84.svg)
 ![Kotlin](https://img.shields.io/badge/Kotlin-2.0-7F52FF.svg)
 
+[**Download for phone**](https://github.com/engrpanda/lantaw/releases/latest/download/Lantaw.apk) ·
+[**Download for TV**](https://github.com/engrpanda/lantaw/releases/latest/download/Lantaw-TV.apk)
+
 [Website](https://engrpanda.github.io/lantaw/) ·
 [Setup guide](https://engrpanda.github.io/lantaw/setup.html) ·
 [Test my TV](https://engrpanda.github.io/lantaw/test.html) ·
@@ -51,18 +54,24 @@ your phone to your TV. It never passes through a server on the internet.
 
 ## Quick start
 
-There is no download release yet, so [build the apps](#build-from-source) first.
+| App | Install it on | Download |
+|---|---|---|
+| **Lantaw** | Your Android phone or tablet (Android 7+) | [Lantaw.apk](https://github.com/engrpanda/lantaw/releases/latest/download/Lantaw.apk) |
+| **Lantaw TV** | Android TV, Google TV or Fire TV (only needed for option B) | [Lantaw-TV.apk](https://github.com/engrpanda/lantaw/releases/latest/download/Lantaw-TV.apk) |
+
+Android asks you to allow installing from your browser the first time. You can also
+[build the apps yourself](#build-from-source).
 
 ### Option A: use the TV's web browser
 
-1. Install **Lantaw** (`sender-debug.apk`) on your phone.
+1. Install **Lantaw** on your phone.
 2. Tap **Use a TV browser or laptop** and allow screen sharing.
 3. On the TV or computer, open the address your phone shows and type the code.
 
 ### Option B: use the TV app
 
-1. Install **Lantaw TV** (`receiver-debug.apk`) on the TV and open it.
-2. Install **Lantaw** (`sender-debug.apk`) on your phone and open it.
+1. Install **Lantaw TV** on the TV and open it.
+2. Install **Lantaw** on your phone and open it.
 3. Tap your TV and type the code, or scan the QR code.
 4. Allow screen sharing.
 
